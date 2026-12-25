@@ -150,6 +150,9 @@
       (fn [ops control-key {:keys [default-value]}]
         (let [v (cond
                   (contains? route-params control-key) (get route-params control-key)
+                  ;; Keep what the user chose before leaving.
+                  (some? (get-in (:fulcro/state-map data)
+                           [:com.fulcrologic.rad.control/id control-key :com.fulcrologic.rad.control/value])) nil
                   (not (nil? default-value)) (?! default-value app))]
           (if-not (nil? v)
             (conj ops (fops/apply-action assoc-in
