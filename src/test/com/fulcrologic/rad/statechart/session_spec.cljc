@@ -30,11 +30,11 @@
 
     "handles string ident values"
     (session/ident->session-id [:thing/name "hello"])
-    => :com.fulcrologic.rad.sc/thing_name--hello
+    => :com.fulcrologic.rad.sc/thing_name--Shello
 
-    "handles keyword ident values (strips dots for valid keyword names)"
+    "handles keyword ident values (encodes dots and slashes)"
     (session/ident->session-id [:report/id :myapp.ui/AccountList])
-    => :com.fulcrologic.rad.sc/report_id--KWmyappuiAccountList
+    => :com.fulcrologic.rad.sc/report_id--KWmyapp_46_ui_47_AccountList
 
     "handles simple keyword ident values"
     (session/ident->session-id [:container/id :dashboard])
@@ -49,3 +49,25 @@
       (session/ident->session-id [:person/id 42])) => true
     (not= (session/ident->session-id [:account/id 42])
       (session/ident->session-id [:account/id 43])) => true))
+
+(defn same-session?
+  "Do the two idents get the same session id?"
+  [ident-1 ident-2]
+  (= (session/ident->session-id ident-1) (session/ident->session-id ident-2)))
+
+(specification "ident->session-id gives different idents different ids"
+  (assertions
+    "strings that differ in a letter"
+    (same-session? [:item/id "ab"] [:item/id "cd"]) => false
+    "strings that differ only in punctuation"
+    (same-session? [:item/id "a-b"] [:item/id "ab"]) => false
+    "strings in a non-Latin script"
+    (same-session? [:item/id "東京"] [:item/id "大阪"]) => false
+    "keywords that differ only in punctuation"
+    (same-session? [:report/id :x/by-day] [:report/id :x/byday]) => false
+    "a negative and a positive number"
+    (same-session? [:item/id -1] [:item/id 1]) => false
+    "a number and a string of the same digits"
+    (same-session? [:item/id 42] [:item/id "42"]) => false
+    "id keys that differ only in where the underscore is"
+    (same-session? [:a_b/c 1] [:a/b_c 1]) => false))
