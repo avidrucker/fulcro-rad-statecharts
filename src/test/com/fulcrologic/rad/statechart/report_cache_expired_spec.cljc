@@ -1,10 +1,15 @@
 (ns com.fulcrologic.rad.statechart.report-cache-expired-spec
-  "`ro/load-cache-expired?` decides whether a report loads again when the user comes back to it. Its docstring says that
-   any non-nil answer is used.
+  "RULE: when `ro/load-cache-expired?` answers true or false, that answer decides whether a report loads again when the
+   user comes back to it. When it answers nil, the default rule decides: load again if the cache is too old, or if the
+   number of items in the app changed.
 
-   CONTROL cases pass with or without the bug. PROVE cases fail when an answer of `false` is ignored.
+   How to read the specs:
 
-   Real chart, expressions and Fulcro state. The server and the clock are faked, so nothing depends on timing."
+   * CONTROL - works with or without the bug, which shows that the test itself is sound.
+   * PROVE - fails when an answer of false is ignored.
+
+   The chart, expressions and Fulcro state are real. The server and the clock are faked, so nothing depends on timing.
+   The cache lasts 60 seconds. Fresh means 10 seconds old, and too old means 61 seconds old."
   (:require
    [com.fulcrologic.fulcro.algorithms.tx-processing :as txn]
    [com.fulcrologic.fulcro.algorithms.tx-processing.synchronous-tx-processing :as stx]
@@ -76,39 +81,39 @@
   (reset! answer a)
   (come-back DecidingReport options))
 
-(specification "Coming back to a report without ro/load-cache-expired?"
-  (component "CONTROL: the default rule"
+(specification "GIVEN a loaded report without ro/load-cache-expired?, WHEN the user comes back to it"
+  (component "CONTROL: the default rule decides"
     (assertions
-      "keeps a fresh cache"
+      "THEN a fresh cache is kept"
       (come-back PlainReport fresh) => kept
-      "loads again when the cache is too old"
+      "THEN a cache that is too old is loaded again"
       (come-back PlainReport too-old) => reloaded
-      "loads again when the number of items changed"
+      "THEN the report loads again if the number of items changed"
       (come-back PlainReport changed) => reloaded)))
 
-(specification "Coming back to a report whose ro/load-cache-expired? answers nil or true"
-  (component "CONTROL: nil leaves the decision to the default rule"
+(specification "GIVEN a loaded report whose ro/load-cache-expired? answers nil or true, WHEN the user comes back to it"
+  (component "CONTROL: it answers nil, THEN the default rule decides"
     (assertions
-      "fresh" (come-back-answering nil fresh) => kept
-      "too old" (come-back-answering nil too-old) => reloaded
-      "number of items changed" (come-back-answering nil changed) => reloaded))
-  (component "CONTROL: true loads again"
+      "the cache is fresh" (come-back-answering nil fresh) => kept
+      "the cache is too old" (come-back-answering nil too-old) => reloaded
+      "the number of items changed" (come-back-answering nil changed) => reloaded))
+  (component "CONTROL: it answers true, THEN the report always loads again"
     (assertions
-      "fresh" (come-back-answering true fresh) => reloaded
-      "too old" (come-back-answering true too-old) => reloaded
-      "number of items changed" (come-back-answering true changed) => reloaded)))
+      "the cache is fresh" (come-back-answering true fresh) => reloaded
+      "the cache is too old" (come-back-answering true too-old) => reloaded
+      "the number of items changed" (come-back-answering true changed) => reloaded)))
 
-(specification "Coming back to a report whose ro/load-cache-expired? answers false"
-  (component "CONTROL: the cache is fresh, so the default rule agrees"
+(specification "GIVEN a loaded report whose ro/load-cache-expired? answers false, WHEN the user comes back to it"
+  (component "CONTROL: the default rule would keep the cache too"
     (assertions
-      "keeps the cache" (come-back-answering false fresh) => kept))
-  (component "PROVE: the default rule disagrees"
+      "THEN a fresh cache is kept" (come-back-answering false fresh) => kept))
+  (component "PROVE: the default rule would load again"
     (assertions
-      "keeps a cache that is too old" (come-back-answering false too-old) => kept
-      "keeps the cache when the number of items changed" (come-back-answering false changed) => kept)))
+      "THEN a cache that is too old is kept" (come-back-answering false too-old) => kept
+      "THEN the cache is kept if the number of items changed" (come-back-answering false changed) => kept)))
 
-(specification "What ro/load-cache-expired? is told"
-  (component "CONTROL"
+(specification "GIVEN a loaded report, WHEN ro/load-cache-expired? is asked"
+  (component "CONTROL: THEN it is told whether the default rule would load again"
     (assertions
       "false for a fresh cache"
       (do (come-back-answering nil fresh) @asked) => [false]
