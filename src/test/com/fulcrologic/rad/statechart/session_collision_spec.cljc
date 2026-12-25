@@ -11,7 +11,7 @@
    [com.fulcrologic.fulcro.algorithms.tx-processing :as txn]
    [com.fulcrologic.fulcro.algorithms.tx-processing.synchronous-tx-processing :as stx]
    [com.fulcrologic.fulcro.application :as app]
-   [com.fulcrologic.fulcro.components :as comp]
+   [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
    [com.fulcrologic.rad.attributes :as attr :refer [defattr]]
    [com.fulcrologic.rad.attributes-options :as ao]
    [com.fulcrologic.rad.form-options :as fo]
@@ -20,7 +20,9 @@
    [com.fulcrologic.rad.statechart.form :as form]
    [com.fulcrologic.rad.statechart.report :as report]
    [com.fulcrologic.rad.statechart.session :as session]
+   [com.fulcrologic.statecharts.chart :refer [statechart]]
    [com.fulcrologic.statecharts.integration.fulcro :as scf]
+   [com.fulcrologic.statecharts.integration.fulcro.routing :as scr]
    [fulcro-spec.core :refer [=> assertions component specification]]))
 
 ;; ===== Harness =====
@@ -62,6 +64,18 @@
   [{:keys [app]} n event data]
   (scf/send! app (get-in (app/current-state app) [::form/form-session-ids [:part/number n]]) event data))
 
+(defn rename! [env n]
+  (send-to-form! env n :event/attribute-changed
+    {::attr/qualified-key :part/name
+     :form-ident          [:part/number n]
+     :form-key            (comp/class->registry-key PartForm)
+     :value               (str "new " n)}))
+
+(defn saved
+  "The record and the changes in the save that is sent to the server."
+  [env]
+  (-> (request env) :params (select-keys [:com.fulcrologic.rad.form/id :com.fulcrologic.rad.form/delta])))
+
 (defn two-edited-forms
   "Opens a form on part `a`, then one on part `b`, and renames both parts."
   [a b]
@@ -69,12 +83,8 @@
     (doseq [n [a b]]
       (form/start-form! app n PartForm)
       (answer! env {:part/number n :part/name (str "old " n)}))
-    (doseq [n [a b]]
-      (send-to-form! env n :event/attribute-changed
-        {::attr/qualified-key :part/name
-         :form-ident          [:part/number n]
-         :form-key            (comp/class->registry-key PartForm)
-         :value               (str "new " n)}))
+    (rename! env a)
+    (rename! env b)
     env))
 
 (defn save-first
@@ -82,7 +92,7 @@
   [a b]
   (let [env (two-edited-forms a b)]
     (send-to-form! env a :event/save {})
-    (-> (request env) :params (select-keys [:com.fulcrologic.rad.form/id :com.fulcrologic.rad.form/delta]))))
+    (saved env)))
 
 (defn undo-first
   "The names of parts `a` and `b` after the user undoes only the form of part `a`."
@@ -114,6 +124,78 @@
     (assertions
       "only the first part goes back to its old name"
       (undo-first "1-23" "12-3") => ["old 1-23" "new 12-3"])))
+
+;; ===== A routed form and an embedded form =====
+
+(defsc Routes [this props]
+  {:query                   [:ui/placeholder]
+   :preserve-dynamic-query? true
+   :initial-state           {}
+   :ident                   (fn [] [:component/id ::Routes])})
+
+(defsc Root [this props]
+  {:query         [{:ui/routes (comp/get-query Routes)}]
+   :initial-state {:ui/routes {}}})
+
+;; The first route is entered at startup, so it must not be a form.
+(defsc Landing [this props]
+  {:query         [:ui/placeholder]
+   :initial-state {}
+   :ident         (fn [] [:component/id ::Landing])})
+
+(def routing-chart
+  (statechart {:initial :state/route-root}
+    (scr/routing-regions
+      (scr/routes {:id :state/root :routing/root ::Routes}
+        (scr/rstate {:route/target ::Landing})
+        (form/form-route-state {:route/target ::PartForm})))))
+
+(defn route-to-part!
+  "Routes to the form of part `n` and answers its load. Returns the session id that the library recorded for it."
+  [{:keys [app] :as env} n]
+  (scr/route-to! app ::PartForm {:id n})
+  (answer! env {:part/number n :part/name (str "old " n)})
+  (get-in (app/current-state app) [::form/form-session-ids [:part/number n]]))
+
+(defn routed-and-embedded
+  "Routes to the form of part `routed` and embeds a form on part `embedded` with start-form!. Renames both parts, then
+   sends `event` to the routed form."
+  [routed embedded event]
+  (let [{:keys [app] :as env} (new-app)]
+    (app/set-root! app Root {:initialize-state? true})
+    (rad-app/start-routing! app routing-chart)
+    (route-to-part! env routed)
+    (form/start-form! app embedded PartForm)
+    (answer! env {:part/number embedded :part/name (str "old " embedded)})
+    (rename! env routed)
+    (rename! env embedded)
+    (send-to-form! env routed event {})
+    env))
+
+(defn names [{:keys [app]} & ns]
+  (mapv #(get-in (app/current-state app) [:part/number % :part/name]) ns))
+
+;; These pass with the bug too. A routed form gets a generated session id, so it can't share one.
+(specification "A routed form is open next to an embedded form whose part number differs only in where the dash is"
+  (assertions
+    "saving the routed form sends its own part"
+    (saved (routed-and-embedded "1-23" "12-3" :event/save)) => (save-of "1-23")
+    "undoing the routed form changes only its own part"
+    (names (routed-and-embedded "1-23" "12-3" :event/reset) "1-23" "12-3") => ["old 1-23" "new 12-3"]))
+
+(specification "Routing to one part and then to another whose number differs only in where the dash is"
+  (let [{:keys [app] :as env} (new-app)]
+    (app/set-root! app Root {:initialize-state? true})
+    (rad-app/start-routing! app routing-chart)
+    (let [session-1 (route-to-part! env "1-23")
+          session-2 (route-to-part! env "12-3")]
+      (assertions
+        "both forms get a session"
+        (mapv some? [session-1 session-2]) => [true true]
+        "the sessions differ"
+        (not= session-1 session-2) => true
+        "the second form is ready to edit"
+        (contains? (scf/current-configuration app session-2) :state/editing) => true))))
 
 ;; ===== Two reports =====
 
