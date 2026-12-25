@@ -1,12 +1,16 @@
 (ns com.fulcrologic.rad.statechart.session-collision-spec
-  "Different idents have different statechart sessions.
+  "RULE: two different records, or two different reports, never share a statechart session.
 
-   Each specification has a CONTROL, which passes with or without the bug and shows that the test itself works, and a
-   PROVE, which fails when two different idents share a session id. A GUARD passes with the bug too, and stops a wrong
-   fix for it.
+   When they share one, an action on the first is applied to the second: saving part 1-23 sends part 12-3.
 
-   Real charts, expressions and Fulcro state; only the server is faked. Events are sent to the session id that the
-   library itself recorded for the form, not to one computed here."
+   How to read the specs:
+
+   * CONTROL - works with or without the bug, which shows that the test itself is sound.
+   * PROVE - fails with the bug.
+   * GUARD - works with the bug, and fails for a fix that only moves the problem to other ids.
+
+   The charts, expressions and Fulcro state are real. Only the server is faked. Events go to the session id that the
+   library recorded for the form, not to one computed here."
   (:require
    [com.fulcrologic.fulcro.algorithms.tx-processing :as txn]
    [com.fulcrologic.fulcro.algorithms.tx-processing.synchronous-tx-processing :as stx]
@@ -105,24 +109,24 @@
   {:com.fulcrologic.rad.form/id    n
    :com.fulcrologic.rad.form/delta {[:part/number n] {:part/name {:before (str "old " n) :after (str "new " n)}}}})
 
-(specification "Two forms are open and the user saves the first one"
-  (component "CONTROL: part numbers 1-23 and 4-56"
+(specification "Saving one of two open forms sends the part that the user saved"
+  (component "CONTROL: GIVEN edited forms on parts 1-23 and 4-56, WHEN the user saves 1-23"
     (assertions
-      "the server receives the first part and its change"
+      "THEN the server receives 1-23 with its new name"
       (save-first "1-23" "4-56") => (save-of "1-23")))
-  (component "PROVE: part numbers 1-23 and 12-3"
+  (component "PROVE: GIVEN edited forms on parts 1-23 and 12-3, WHEN the user saves 1-23"
     (assertions
-      "the server receives the first part and its change"
+      "THEN the server receives 1-23 with its new name"
       (save-first "1-23" "12-3") => (save-of "1-23"))))
 
-(specification "Two forms are open and the user undoes the first one"
-  (component "CONTROL: part numbers 1-23 and 4-56"
+(specification "Undoing one of two open forms changes only the part that the user undid"
+  (component "CONTROL: GIVEN edited forms on parts 1-23 and 4-56, WHEN the user undoes 1-23"
     (assertions
-      "only the first part goes back to its old name"
+      "THEN 1-23 gets its old name back, and the other part keeps its new name"
       (undo-first "1-23" "4-56") => ["old 1-23" "new 4-56"]))
-  (component "PROVE: part numbers 1-23 and 12-3"
+  (component "PROVE: GIVEN edited forms on parts 1-23 and 12-3, WHEN the user undoes 1-23"
     (assertions
-      "only the first part goes back to its old name"
+      "THEN 1-23 gets its old name back, and the other part keeps its new name"
       (undo-first "1-23" "12-3") => ["old 1-23" "new 12-3"])))
 
 ;; ===== A routed form and an embedded form =====
@@ -175,26 +179,26 @@
 (defn names [{:keys [app]} & ns]
   (mapv #(get-in (app/current-state app) [:part/number % :part/name]) ns))
 
-;; These pass with the bug too. A routed form gets a generated session id, so it can't share one.
-(specification "A routed form is open next to an embedded form whose part number differs only in where the dash is"
+;; CONTROL: these work with the bug too, because a routed form gets a generated session id.
+(specification "CONTROL: GIVEN a routed form on part 1-23 and an embedded form on part 12-3, both edited"
   (assertions
-    "saving the routed form sends its own part"
+    "WHEN the user saves the routed form, THEN the server receives 1-23 with its new name"
     (saved (routed-and-embedded "1-23" "12-3" :event/save)) => (save-of "1-23")
-    "undoing the routed form changes only its own part"
+    "WHEN the user undoes the routed form, THEN only 1-23 gets its old name back"
     (names (routed-and-embedded "1-23" "12-3" :event/reset) "1-23" "12-3") => ["old 1-23" "new 12-3"]))
 
-(specification "Routing to one part and then to another whose number differs only in where the dash is"
+(specification "CONTROL: GIVEN the user is on the form of part 1-23, WHEN the user routes to part 12-3"
   (let [{:keys [app] :as env} (new-app)]
     (app/set-root! app Root {:initialize-state? true})
     (rad-app/start-routing! app routing-chart)
     (let [session-1 (route-to-part! env "1-23")
           session-2 (route-to-part! env "12-3")]
       (assertions
-        "both forms get a session"
+        "THEN both forms got a session"
         (mapv some? [session-1 session-2]) => [true true]
-        "the sessions differ"
+        "THEN the sessions differ"
         (not= session-1 session-2) => true
-        "the second form is ready to edit"
+        "THEN the form of 12-3 is ready to edit"
         (contains? (scf/current-configuration app session-2) :state/editing) => true))))
 
 ;; ===== Two reports =====
@@ -223,14 +227,14 @@
           (recur (conj sources source)))
         sources))))
 
-(specification "Two reports are started"
-  (component "CONTROL: ::by-day and ::by-week"
+(specification "Starting two reports loads both"
+  (component "CONTROL: GIVEN reports named by-day and by-week, WHEN both are started"
     (assertions
-      "each one loads its rows"
+      "THEN each one loads its own rows"
       (sources-loaded ByDay ByWeek) => [:parts/by-day :parts/by-week]))
-  (component "PROVE: ::by-day and ::byday"
+  (component "PROVE: GIVEN reports named by-day and byday, WHEN both are started"
     (assertions
-      "each one loads its rows"
+      "THEN each one loads its own rows"
       (sources-loaded ByDay Byday) => [:parts/by-day :parts/on-bydays])))
 
 ;; ===== Every pair of short ids =====
@@ -254,8 +258,8 @@
                    :cljs (uuid (str "00000000-0000-4000-8000-" (subs (str (+ 1000000000000 i)) 1)))))
     (range n)))
 
-(specification "Every ident gets a session id of its own"
-  (component "CONTROL: idents that the bug does not affect"
+(specification "GIVEN many different ids, WHEN each gets a session id, THEN no two session ids are the same"
+  (component "CONTROL: ids made only of letters and digits, and UUIDs"
     (assertions
       "all 1,092 strings of 1 to 6 characters from a, B and 1"
       (sessions-lost (parts (words "aB1" 6))) => 0
@@ -263,7 +267,7 @@
       (sessions-lost (parts (uuids 1000))) => 0
       "the numbers 0 to 1,000"
       (sessions-lost (parts (range 0 1001))) => 0))
-  (component "PROVE: idents with other characters"
+  (component "PROVE: ids with punctuation, a minus sign or non-Latin characters, and ids of different types that look alike"
     (assertions
       "all 1,364 strings of 1 to 5 characters from a, 1, - and _"
       (sessions-lost (parts (words "a1-_" 5))) => 0
@@ -281,7 +285,7 @@
       (sessions-lost (parts (words "-_45" 4))) => 0))
   ;; These pass with the bug too. Each one fails for a fix that encodes characters ambiguously. 45 is the code of -,
   ;; 445 of ƽ and 451 of ǃ.
-  (component "GUARD: idents that a wrong fix would confuse"
+  (component "GUARD: ids that look like the encoded form of another id"
     (assertions
       "-1 and the character with code 451"
       (sessions-lost (parts ["-1" "\u01c3"])) => 0
