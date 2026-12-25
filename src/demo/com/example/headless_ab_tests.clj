@@ -61,7 +61,7 @@
         seen (fn [when-]
                (let [s (app/current-state app)
                      p (fns/ui->props s AccountForm ident)]
-                 {:at when- :name (:account/name p) :pristine-name (get-in p [::fs/config ::fs/pristine-state :account/name])
+                 {:at     when-         :name (:account/name p) :pristine-name (get-in p [::fs/config ::fs/pristine-state :account/name])
                   :dirty? (fs/dirty? p)}))]
     (h/render-frame! app)
     (scr/route-to! app AccountForm {:id (new-uuid 100)})
@@ -82,7 +82,7 @@
           (when-not ok?
             (let [c (seen "after routing")]
               (Thread/sleep 1000)
-              (println "AB-FAIL guard" (pr-str a b c {:later-open? (at? app :routing-info/open)
+              (println "AB-FAIL guard" (pr-str a b c {:later-open?      (at? app :routing-info/open)
                                                       :later-inventory? (at? app :com.example.ui.inventory-report/InventoryReport)}))))
           ok?)))))
 
@@ -98,14 +98,46 @@
         acc (cond-> [[:original original] [:fixed fixed]] (odd? i) reverse)))
     {:original 0 :fixed 0} (range n)))
 
-(specification "A/B"
-  (let [n 300
-        s (failures sequential n)
-        g (failures guard n)
-        line (str "AB-RESULT of " n " runs each: sequential " s ", guard " g)]
-    ;; A failing assertion makes the test runner print the captured output.
+(defn idents-used
+  "Runs `f`. Returns every ident that `ident->session-id` was called with meanwhile."
+  [f]
+  (let [seen (atom #{})]
+    (with-redefs [session/ident->session-id (fn [i] (swap! seen conj i) (fixed i))]
+      (f))
+    @seen))
+
+(defn changed
+  "The idents whose session id the fix changes."
+  [idents]
+  (into #{} (remove #(= (original %) (fixed %))) idents))
+
+(specification "Which session ids the two scenarios use before the check that failed"
+  (let [dirty-form   (idents-used
+                       (fn []
+                         (let [app (test-client)]
+                           (h/render-frame! app)
+                           (scr/route-to! app AccountForm {:id (new-uuid 100)})
+                           (h/render-frame! app)
+                           (await! app {:description "editing"}
+                             #(contains? (scf/current-configuration % (form/resolve-form-session-id % ident)) :state/editing))
+                           (swap! (::app/state-atom app)
+                             (fn [s] (-> s
+                                       (fs/add-form-config* AccountForm ident)
+                                       (assoc-in (conj ident :account/name) "Dirty Data"))))
+                           (h/render-frame! app)
+                           ;; The guard decides here, and blocks the route.
+                           (scr/route-to! app InventoryReport)
+                           (assert (at? app :routing-info/open)))))
+        to-a-report  (idents-used
+                       (fn []
+                         (let [app (test-client)]
+                           (h/render-frame! app)
+                           (scr/route-to! app InventoryReport))))]
+    (println "TRACE dirty form:" (pr-str dirty-form) "report:" (pr-str to-a-report))
     (assertions
-      "both give the account's UUID ident the same session id"
-      (= (original ident) (fixed ident)) => true
-      "shown"
-      line => "")))
+      "CONTROL: routing to a report uses a session id that the fix changes, so the comparison can tell them apart"
+      (count (changed to-a-report)) => 1
+      "the dirty-form scenario uses only the account's ident"
+      dirty-form => #{ident}
+      "the fix does not change that session id"
+      (changed dirty-form) => #{})))
