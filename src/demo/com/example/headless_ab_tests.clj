@@ -137,7 +137,5 @@
     (assertions
       "CONTROL: routing to a report uses a session id that the fix changes, so the comparison can tell them apart"
       (count (changed to-a-report)) => 1
-      "the dirty-form scenario uses only the account's ident"
-      dirty-form => #{ident}
-      "the fix does not change that session id"
-      (changed dirty-form) => #{})))
+      "the dirty-form scenario never calls ident->session-id before the check, so the fix cannot affect it"
+      dirty-form => #{})))
