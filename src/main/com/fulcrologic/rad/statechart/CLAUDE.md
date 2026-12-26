@@ -50,5 +50,5 @@
 ## `autocreate-on-load?` (form.cljc)
 
 - `on-loaded-expr` creates the children first, then adds the form config, so a created child is part of the form.
-- A created child has a tempid, and `fs/dirty?` counts every record with a tempid as changed. So `fs/dirty?` is true for a freshly loaded form with a created child. `form-busy?` is false until the user changes something: it compares the child with its state after the load, kept under `::form/autocreated` in the app state.
+- A created child has a tempid, and `fs/dirty?` counts every record with a tempid as changed. So `fs/dirty?` is true for a freshly loaded form with a created child. `form-busy?` is false until the user changes something: it compares the child with its state after the load, kept under `::form/autocreated` in the app state. `standard-controls` use `form-busy?` too.
 - Don't give the child a real id to make `fs/dirty?` false. The link from the parent is then already pristine, so a save never sends it.
