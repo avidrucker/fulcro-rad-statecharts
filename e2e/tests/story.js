@@ -40,20 +40,24 @@ class Story {
     }, [text, color]);
   }
 
-  // Something the user does.
+  // Something the user does. If it can't be done, for example because there is no such box, the story stops there.
   async when(text, action) {
+    if (this.stopped) return;
     this.n += 1; const n = this.n;
     await test.step(`${n}. ${text}`, async () => {
       await this.caption(`${n}. ${text}`, '#1f4e8c');
       await this.page.waitForTimeout(700);
-      await action();
-      await this.page.waitForTimeout(1000);
-      this.rows.push({ n, kind: 'do', text, seen: await look(this.page) });
+      let ok = true;
+      try { await action(); } catch (e) { ok = false; this.stopped = true; }
+      if (!ok) await this.caption(`CAN'T: ${text}`, '#a32020');
+      await this.page.waitForTimeout(ok ? 1000 : 1600);
+      this.rows.push({ n, kind: 'do', text, ok, seen: await look(this.page) });
     });
   }
 
   // Something the user should see. A failure is recorded, and the story goes on.
   async then(text, check) {
+    if (this.stopped) return;
     this.n += 1; const n = this.n;
     let ok = true, why = '';
     try { await test.step(`${n}. ${text}`, check); } catch (e) {
@@ -69,12 +73,12 @@ class Story {
     const dir = path.join(__dirname, '..', 'out', 'stories'); fs.mkdirSync(dir, { recursive: true });
     const show = (s) => Object.entries(s).map(([k, v]) => `${k} \`${v}\``).join(', ') || '-';
     const md = [`### ${this.title}`, '', '| # | Step | Result | On the screen |', '|---|---|---|---|',
-      ...this.rows.map((r) => `| ${r.n} | ${r.kind === 'do' ? 'The user: ' : 'The user should see: '}${r.text} | ${r.kind === 'do' ? '' : r.ok ? 'yes' : '**NO** ' + r.why} | ${show(r.seen)} |`), ''].join('\n');
+      ...this.rows.map((r) => `| ${r.n} | ${r.kind === 'do' ? 'The user: ' : 'The user should see: '}${r.text} | ${r.kind === 'do' ? (r.ok ? '' : "**CAN'T**") : r.ok ? 'yes' : '**NO** ' + r.why} | ${show(r.seen)} |`), ''].join('\n');
     fs.writeFileSync(path.join(dir, this.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.md'), md);
     console.log(md);
     const failed = this.rows.filter((r) => r.ok === false);
     fs.writeFileSync(path.join(dir, this.title.split(/[ :]/)[0].toLowerCase() + '.json'),
-      JSON.stringify({ title: this.title, ok: failed.length === 0, failed: failed.map((r) => r.text), rows: this.rows }));
+      JSON.stringify({ title: this.title, ok: failed.length === 0, stopped: !!this.stopped, failed: failed.map((r) => r.text), rows: this.rows }));
     expect(failed.map((r) => `${r.n}. ${r.text}`), 'steps that did not hold').toEqual([]);
   }
 }

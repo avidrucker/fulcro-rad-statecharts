@@ -56,7 +56,7 @@ story('STORY-1: an account without an address shows an empty address to fill in'
 story('STORY-2: I can leave a form that I only looked at', async (s, page) => {
   await s.when("open Sam's account, which has no address", () => openAccount(page, 'Sam'));
   await s.when('click Inventory, without changing anything', () => nav(page, 'Inventory').click());
-  await s.then('no "You have unsaved changes" warning', () => expect(warning(page)).toHaveCount(0));
+  await s.then('the page without a "You have unsaved changes" warning', () => expect(warning(page)).toHaveCount(0));
   await s.then('the inventory list', () => inventoryShown(page));
 });
 

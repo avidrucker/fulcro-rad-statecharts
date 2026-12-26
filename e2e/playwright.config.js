@@ -8,6 +8,7 @@ module.exports = defineConfig({
   reporter: [['list'], ['json', { outputFile: 'out/results.json' }]],
   outputDir: 'out/raw',
   use: {
+    actionTimeout: 5000,
     baseURL: 'http://localhost:3000',
     viewport: { width: 900, height: 640 },
     video: { mode: 'on', size: { width: 900, height: 640 } },
