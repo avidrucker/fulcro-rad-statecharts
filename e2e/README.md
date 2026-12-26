@@ -11,10 +11,10 @@ A run gives:
 
 ## Make stories for another ticket
 
-1. Make a branch from this one: `git checkout -b experiment/issue-N-<topic> experiment/issue-15-autocreate-stories`.
+1. Make a branch from this one: `git checkout -b experiment/issue-N-<topic> experiment/issue-16-two-forms-stories`.
 2. In `.github/workflows/test.yml`, set `TICKET` to `issue-N`. Under `matrix`, list the versions: a name and a commit.
    In the `video` job, set `arms` to the same names, and choose which versions go into the video.
-3. Replace `e2e/tests/autocreate.spec.js` with the stories. In `story.js`, change `look` to what the table should show.
+3. Replace `e2e/tests/two-forms.spec.js` with the stories. In `story.js`, change `look` to what the table should show.
 4. If the demo can't show the case, put changed demo files under `e2e/demo`. They are copied over `src/demo` in every
    version. Say in the file what was added.
 5. Push. The results are saved on `results/issue-N-<version>`, and the table and the video on `results/issue-N-video`.

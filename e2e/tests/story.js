@@ -11,16 +11,14 @@ const input = (page, key) => field(page, key).locator('input, select');
 async function look(page) {
   return page.evaluate(() => {
     const seen = {};
-    const q = (s) => document.querySelector(s);
-    const title = q('[data-rad-type="form-title"], h1'); if (title) seen.page = title.innerText;
-    const name = q('[data-rad-type="form-field"][data-rad-field=":account/name"] input'); if (name) seen.name = name.value;
-    const street = q('[data-rad-type="subform"][data-rad-field=":account/primary-address"] [data-rad-field=":address/street"] input');
-    if (street) seen.street = street.value || '(empty)';
-    for (const k of ['done', 'save']) {
-      const b = q(`button[data-story="${k}"]`);
-      if (b) seen[k === 'done' ? 'leave button' : 'save button'] = b.innerText + (b.disabled ? ' (greyed out)' : '');
+    for (const p of document.querySelectorAll('[data-part]')) {
+      const i = p.querySelector('[data-rad-field=":part/name"] input');
+      seen[`part ${p.dataset.part}`] = i ? i.value : '(no box)';
     }
-    const w = q('[data-rad-type="route-denied-modal"] p'); if (w) seen.warning = w.innerText;
+    for (const l of document.querySelectorAll('[data-list]')) {
+      const t = l.querySelector('[data-rad-type="report-title"]');
+      seen[`list ${t ? t.innerText : l.dataset.list}`] = `${l.querySelectorAll('[data-rad-type="report-row"]').length} rows`;
+    }
     return seen;
   });
 }

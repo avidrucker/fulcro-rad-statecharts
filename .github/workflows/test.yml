@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  TICKET: issue-15
+  TICKET: issue-16
 
 jobs:
   browser:
@@ -15,11 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arm: tony-main,        ref: 0a0acda0ebde7fe519198bf77b842a57f07675b8 }
-          - { arm: tony-rad-parity,  ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
-          - { arm: pr-34,            ref: 655d4ccfc2cd53a1aff6ea608386571e149b04f4 }
-          - { arm: new,              ref: 272f908cde45a516d2ac8c79f33838e6d5d87267 }
-          - { arm: new-with-buttons, ref: 641c8ecde5f4577735b9f84f041bf824f065752f }
+          - { arm: tony-main,       ref: 0a0acda0ebde7fe519198bf77b842a57f07675b8 }
+          - { arm: tony-rad-parity, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
+          - { arm: pr-32,           ref: 8bf4c00701c81f9d05f36fca2411564c60c93cc6 }
     name: ${{ matrix.arm }}
     runs-on: ubuntu-24.04
     steps:
@@ -67,10 +65,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
-          arms='tony-main tony-rad-parity pr-34 new new-with-buttons'
+          arms='tony-main tony-rad-parity pr-32'
           for arm in $arms; do git fetch -q --depth 1 origin "results/$TICKET-$arm" && mkdir "$RUNNER_TEMP/$arm" && git archive FETCH_HEAD | tar x -C "$RUNNER_TEMP/$arm"; done
           mkdir "$RUNNER_TEMP/v" && python3 e2e/table.py "$RUNNER_TEMP" $arms | tee "$RUNNER_TEMP/v/README.md"
-          e2e/stack-videos.sh "$RUNNER_TEMP/v/$TICKET-side-by-side.mp4" "Tony rad-parity=$RUNNER_TEMP/tony-rad-parity" "PR 34=$RUNNER_TEMP/pr-34" "Our new version + buttons=$RUNNER_TEMP/new-with-buttons"
+          e2e/stack-videos.sh "$RUNNER_TEMP/v/$TICKET-side-by-side.mp4" "Tony rad-parity=$RUNNER_TEMP/tony-rad-parity" "PR 32=$RUNNER_TEMP/pr-32"
           cd "$RUNNER_TEMP/v" && git init -q && git checkout -q -b "results/$TICKET-video" && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -q -m "Results of $GITHUB_SHA"
           git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" HEAD
