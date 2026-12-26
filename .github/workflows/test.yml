@@ -2,7 +2,9 @@ name: browser
 
 on: push
 
-permissions: read-all
+# Write access is only for saving the videos and tables to the branch results/issue-13-<arm>.
+permissions:
+  contents: write
 
 jobs:
   browser:
@@ -35,5 +37,13 @@ jobs:
       - if: always()
         run: tail -40 server.log
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.arm }}", path: e2e/out }
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p "$RUNNER_TEMP/r" && cp e2e/out/stories/*.md "$RUNNER_TEMP/r/" || true
+          for v in e2e/out/raw/*/video.webm; do n=$(basename "$(dirname "$v")"); ffmpeg -nostdin -loglevel error -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart "$RUNNER_TEMP/r/$n.mp4"; done
+          cd "$RUNNER_TEMP/r" && git init -q && git checkout -q -b "results/issue-13-$ARM" && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "Results of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" HEAD
+        env:
+          ARM: ${{ matrix.arm }}
+          TOKEN: ${{ github.token }}
