@@ -54,16 +54,17 @@ story('STORY-1: Undo changes only the part where I click it', async (s, page) =>
   await s.then('still "Gear B" at part 12-3', () => expect(name(page, '12-3')).toHaveValue('Gear B'));
 });
 
-for (const [n, check] of [
-  ['2: Save stores the part where I click it', async (s, page) =>
+// Each story has its own names, because the stories share a database.
+for (const [n, bolt, gear, check] of [
+  ['2: Save stores the part where I click it', 'Bolt C', 'Gear C', async (s, page) =>
     s.then('the name "Bolt C" at part 1-23, from the database', () => expect(name(page, '1-23')).toHaveValue('Bolt C'))],
-  ['3: Save leaves the other part alone', async (s, page) =>
-    s.then('no "Gear C" at part 12-3, because I never saved it', () => expect(name(page, '12-3')).not.toHaveValue('Gear C'))],
+  ['3: Save leaves the other part alone', 'Bolt D', 'Gear D', async (s, page) =>
+    s.then('no "Gear D" at part 12-3, because I never saved it', () => expect(name(page, '12-3')).not.toHaveValue('Gear D'))],
 ]) {
   story(`STORY-${n}`, async (s, page) => {
     await s.when('open the forms of parts 1-23 and 12-3', () => open(page, '1-23', '12-3'));
-    await s.when('type "Bolt C" as the name of part 1-23', () => rename(page, '1-23', 'Bolt C'));
-    await s.when('type "Gear C" as the name of part 12-3', () => rename(page, '12-3', 'Gear C'));
+    await s.when(`type "${bolt}" as the name of part 1-23`, () => rename(page, '1-23', bolt));
+    await s.when(`type "${gear}" as the name of part 12-3`, () => rename(page, '12-3', gear));
     await s.when('click Save at part 1-23', () => press(page, '1-23', 'save'));
     await s.when('reload the page', () => reload(page));
     await s.when('open both forms again', () => open(page, '1-23', '12-3'));
