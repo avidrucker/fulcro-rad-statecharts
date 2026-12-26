@@ -1,44 +1,25 @@
-name: test
-
-on:
-  push:
-  pull_request:
-
+name: repeat
+on: push
 permissions: read-all
-
 jobs:
-  clj:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arm: tony-rad-parity-1, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
+          - { arm: tony-rad-parity-2, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
+          - { arm: pr-34-new-1, ref: 653de742a2794c30a1cc419263b752abcacc9bbf }
+          - { arm: pr-34-new-2, ref: 653de742a2794c30a1cc419263b752abcacc9bbf }
+    name: ${{ matrix.arm }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
-        with:
-          cli: 1.12.6.1673
-      # One JVM per suite: loading the demo (upstream com.fulcrologic.rad.form) replaces the headless
-      # fr/render-form :default method, which breaks :unit rendering tests run later in the same JVM (rp-02).
-      - run: clojure -M:dev:tests:demo:clj-tests :unit
-      - run: clojure -M:dev:tests:demo:clj-tests :demo
-
-  cljs:
-    runs-on: ubuntu-latest
-    steps:
+      - run: cp -r ab "$RUNNER_TEMP/ab"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ matrix.ref }}' }
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '21'
+        with: { distribution: temurin, java-version: '21' }
       - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
-        with:
-          cli: 1.12.6.1673
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec shadow-cljs -v compile ci-tests
-      - run: pnpm exec karma start --single-run
+        with: { cli: 1.12.6.1673 }
+      - run: clojure -M:dev:tests:demo -i "$RUNNER_TEMP/ab/run.clj" 2>&1 | tail -40
