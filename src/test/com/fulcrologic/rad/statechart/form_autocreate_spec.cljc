@@ -69,9 +69,30 @@
    fo/attributes [others]
    fo/subforms   {:person/others autocreate}})
 
+(defattr nation-id :nation/id :uuid {ao/identity? true})
+(defattr nation-name :nation/name :string {ao/identities #{:nation/id}})
+(defattr nation :address/nation :ref {ao/identities #{:address/id} ao/target :nation/id ao/cardinality :one})
+
+(form/defsc-form NationForm [this props]
+  {fo/id             nation-id
+   fo/attributes     [nation-name]
+   fo/default-values {:nation/name "Spain"}})
+
+(form/defsc-form AddressWithNationForm [this props]
+  {fo/id             address-id
+   fo/attributes     [street nation]
+   fo/default-values {:address/nation {}}
+   fo/subforms       {:address/nation {fo/ui NationForm}}})
+
+(form/defsc-form NestedForm [this props]
+  {fo/id         person-id
+   fo/attributes [home]
+   fo/subforms   {:person/home {fo/ui AddressWithNationForm :com.fulcrologic.rad.form/autocreate-on-load? true}}})
+
 ;; ===== Harness =====
 
 (def ann [:person/id "ann"])
+(def server-address-id #uuid "ffffffff-ffff-ffff-ffff-000000000001")
 
 (defn load-ann
   "Opens `Form` on Ann. The server answers with her id and `sent`."
@@ -89,12 +110,12 @@
   (fns/ui->props (app/current-state app) Form ann))
 
 (defn address
-  "What the form shows for address `k` of Ann, with `:new` in place of a tempid."
+  "What the form shows for address `k` of Ann, with `:new` in place of an id that the server didn't send."
   [env k]
   (let [{:address/keys [id] :as a} (get (ann-props env) k)]
     (when a
       (cond-> (select-keys a [:address/id :address/street :address/country])
-        (tempid/tempid? id) (assoc :address/id :new)))))
+        (not= server-address-id id) (assoc :address/id :new)))))
 
 (defn addresses-in-app [{:keys [app]}]
   (count (:address/id (app/current-state app))))
@@ -109,16 +130,20 @@
        :form-key            (comp/class->registry-key AddressForm)
        :value               value})))
 
-(defn saved
-  "Saves the form. Returns the person that the server receives: for each address that Ann got, what its fields became."
+(defn delta
+  "Saves the form. Returns the changes that the server receives."
   [{:keys [app request]}]
   (scf/send! app (session/ident->session-id ann) :event/save {})
-  (let [delta (-> @request ::txn/ast :children first :params :com.fulcrologic.rad.form/delta)]
+  (-> @request ::txn/ast :children first :params :com.fulcrologic.rad.form/delta))
+
+(defn saved
+  "Saves the form. Returns the person that the server receives: for each address that Ann got, what its fields became."
+  [env]
+  (let [delta (delta env)]
     (into {}
       (map (fn [[k {link :after}]] [k (update-vals (get delta link) :after)]))
       (get delta ann))))
 
-(def server-address-id #uuid "ffffffff-ffff-ffff-ffff-000000000001")
 (def server-address {:address/id server-address-id :address/street "Main St" :address/country "Peru"})
 (def new-address {:address/id :new :address/country "Spain"})
 
@@ -150,7 +175,9 @@
       "THEN it shows no work address, because that one has no autocreate"
       (address env :person/work) => nil
       "THEN exactly one address is created"
-      (addresses-in-app env) => 1)))
+      (addresses-in-app env) => 1
+      "THEN the form has no unsaved changes"
+      (fs/dirty? (ann-props env)) => false)))
 
 (specification "PROVE: GIVEN a new home address that was created on load, WHEN the user types a street and saves"
   (let [env (load-ann HomeForm {})]
@@ -163,6 +190,9 @@
 
 (specification "PROVE: GIVEN a form with autocreate for both addresses, WHEN the server sends neither"
   (let [env (load-ann BothForm {})]
+    (assertions
+      "THEN the form has no unsaved changes"
+      (fs/dirty? (ann-props env)) => false)
     (type-street! env :person/home "Elm St")
     (type-street! env :person/work "Oak St")
     (assertions
@@ -177,6 +207,23 @@
       (address env :person/home) => new-address
       "THEN the work address is the one that the server sent"
       (address env :person/work) => server-address)))
+
+(specification "PROVE: GIVEN a new home address that has a new country record of its own, WHEN the form loads"
+  (let [env (load-ann NestedForm {})]
+    (assertions
+      "THEN the address has its country record"
+      (get-in (ann-props env) [:person/home :address/nation :nation/name]) => "Spain"
+      "THEN the form has no unsaved changes"
+      (fs/dirty? (ann-props env)) => false)
+    (type-street! env :person/home "Elm St")
+    (let [delta   (delta env)
+          address (get-in delta [ann :person/home :after])
+          nation  (get-in delta [address :address/nation :after])]
+      (assertions
+        "THEN a save after typing a street sends the address, its country record and the links to them, as new records"
+        (mapv #(tempid/tempid? (second %)) [address nation]) => [true true]
+        (get-in delta [address :address/street :after]) => "Elm St"
+        (get-in delta [nation :nation/name :after]) => "Spain"))))
 
 (specification "GUARD: GIVEN autocreate on a to-many subform, WHEN the server sends nothing for it"
   (let [env (load-ann ToManyForm {})]

@@ -220,6 +220,8 @@
       "THEN the server gets the new address with its street and its default, and the link to it"
       (sent-address env)
       => {:new? true :address {:address/street "Elm St" :address/country "Spain" :address/label "Elm St, Spain"}}
+      "THEN the server gets no old values for them, because nothing was stored before"
+      (into #{} (comp (mapcat vals) (map :before)) (vals (:sent env))) => #{nil}
       "THEN the form shows the address with the server's id"
       (get-in (props env) [:person/home :address/id]) => #uuid "ffffffff-ffff-ffff-ffff-000000000009"
       "THEN the form is not dirty"

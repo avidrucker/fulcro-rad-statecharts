@@ -69,7 +69,7 @@
    [taoensso.timbre :as log]))
 
 (declare valid? invalid? cancel! undo-all! save! render-field rendering-env
-  form-busy? default-state optional-fields mark-fields-complete* form-key->attribute form-chart)
+  default-state optional-fields mark-fields-complete* form-key->attribute form-chart)
 
 (defn resolve-form-session-id
   "Returns the statechart session id of the running form whose ident is `form-ident`, reading the current state of
@@ -96,11 +96,11 @@
                                    :label  (fn [this]
                                              (let [props           (comp/props this)
                                                    read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
-                                                   dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
+                                                   dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
                                                (if dirty? (tr "Cancel") (tr "Done"))))
                                    :class  (fn [this]
                                              (let [props  (comp/props this)
-                                                   dirty? (or (:ui/new? props) (form-busy? this props))]
+                                                   dirty? (or (:ui/new? props) (fs/dirty? props))]
                                                (if dirty? "ui tiny primary button negative" "ui tiny primary button positive")))
                                    :action (fn [this] (cancel! {:com.fulcrologic.rad.form/master-form this}))}
    :com.fulcrologic.rad.form/undo {:type      :button
@@ -108,7 +108,7 @@
                                    :disabled? (fn [this]
                                                 (let [props           (comp/props this)
                                                       read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
-                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
+                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
                                                   (not dirty?)))
                                    :label     (fn [_] (tr "Undo"))
                                    :action    (fn [this] (undo-all! {:com.fulcrologic.rad.form/master-form this}))}
@@ -118,7 +118,7 @@
                                                 (let [props           (comp/props this)
                                                       read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
                                                       remote-busy?    (seq (:com.fulcrologic.fulcro.application/active-remotes props))
-                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
+                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
                                                   (or (not dirty?) remote-busy?)))
                                    :label     (fn [_] (tr "Save"))
                                    :class     (fn [this]
@@ -461,38 +461,14 @@
   (let [session-id (resolve-form-session-id app-ish form-ident)]
     (scf/send! app-ish session-id :event/exit {})))
 
-(defn- only-untouched-autocreated?
-  "Returns true if the only unsaved changes in `props` are records that `autocreate-on-load?` created, as they were
-   right after the load. `fs/dirty?` can't tell these from the user's changes, because it counts every record with a
-   tempid as changed."
-  [app props]
-  (let [autocreated (::autocreated (raw.app/current-state app))
-        changes     (fs/dirty-fields props false)
-        untouched?  (fn [ident]
-                      (when-let [original (and (tempid/tempid? (second ident)) (get autocreated ident))]
-                        (let [fields (get changes ident)]
-                          (or
-                            (every? (fn [[k v]] (= v (get original k))) fields)
-                            ;; Undo empties new records.
-                            (every? nil? (vals fields))))))]
-    (and
-      (seq autocreated)
-      (every? (fn [[ident fields]]
-                (or
-                  (untouched? ident)
-                  (every? (fn [v] (and (eql/ident? v) (untouched? v))) (vals fields))))
-        changes))))
-
 (defn form-busy?
   "Returns true if the form has unsaved changes. Used by the routing system
    (via `sfro/busy?`) to guard against navigating away from dirty forms.
 
-   A record that `autocreate-on-load?` created doesn't count until the user changes it.
-
    Called with pre-resolved props: `(form-busy? app props)` where props
    are the UI props of the form component, resolved by the routing system."
-  [app props]
-  (boolean (and props (fs/dirty? props) (not (only-untouched-autocreated? app props)))))
+  [_app props]
+  (boolean (and props (fs/dirty? props))))
 
 (def form-pre-merge
   "[component-options key->attribute]
@@ -914,50 +890,61 @@
        {::sc/ok-event    :event/loaded
         ::sc/error-event :event/failed})]))
 
-(defn- build-autocreate-ops
-  "Builds ops to auto-create to-one subform entities that are nil and marked with autocreate-on-load?.
-   Returns a sequence of `fops/apply-action` ops, or nil."
-  [FormClass form-ident state-map]
-  (let [form-options    (rc/component-options FormClass)
-        attributes      (get form-options fo/attributes)
-        subforms        (fo/subform-options form-options)
-        possible-keys   (when subforms (set (keys subforms)))
-        form-value      (get-in state-map form-ident)
-        attrs-to-create (when (and attributes possible-keys)
-                          (into []
-                            (filter (fn [{::attr/keys [qualified-key type cardinality]}]
-                                      (and
-                                        (true? (get-in subforms [qualified-key :com.fulcrologic.rad.form/autocreate-on-load?]))
-                                        (nil? (get form-value qualified-key))
-                                        (contains? possible-keys qualified-key)
-                                        (= :ref type)
-                                        (or (= :one cardinality) (nil? cardinality)))))
-                            attributes))]
-    (when (seq attrs-to-create)
-      (mapcat (fn [{::attr/keys [qualified-key target]}]
-                (let [ui-class   (fo/ui (get subforms qualified-key))
-                      id         (tempid/tempid)
-                      new-entity (default-state ui-class id)
-                      new-ident  [target id]]
-                  [(fops/apply-action assoc-in (conj form-ident qualified-key) new-ident)
-                   (fops/apply-action assoc-in new-ident new-entity)]))
-        attrs-to-create))))
+(defn- autocreate-children
+  "Returns a map from the key of each to-one subform that is nil and marked with autocreate-on-load? to a new child for
+   it, as `{:ident ident :entity entity :ids ids}`.
 
-(defn- remember-autocreated-ops
-  "Builds an op that records the autocreated children of a form as they are now, for `form-busy?`."
-  [FormClass form-ident]
-  (let [subforms (fo/subform-options (rc/component-options FormClass))
-        ks       (filterv #(true? (get-in subforms [% :com.fulcrologic.rad.form/autocreate-on-load?])) (keys subforms))]
-    (when (seq ks)
-      [(fops/apply-action
-         (fn [state-map]
-           (reduce
-             (fn [s k]
-               (let [ident (get-in s (conj form-ident k))]
-                 (if (and (eql/ident? ident) (tempid/tempid? (second ident)))
-                   (assoc-in s [::autocreated ident] (dissoc (get-in s ident) ::fs/config))
-                   s)))
-             state-map ks)))])))
+   The child, and each new record inside it, gets an ordinary id (listed in `:ids`), because `fs/dirty?` counts every
+   record with a tempid as changed. They get tempids when the form is saved. See `prepare-save-expr`."
+  [FormClass form-ident state-map]
+  (let [form-options (rc/component-options FormClass)
+        subforms     (fo/subform-options form-options)
+        form-value   (get-in state-map form-ident)]
+    (into {}
+      (keep (fn [{::attr/keys [qualified-key type cardinality target]}]
+              (when (and
+                      (true? (get-in subforms [qualified-key :com.fulcrologic.rad.form/autocreate-on-load?]))
+                      (nil? (get form-value qualified-key))
+                      (= :ref type)
+                      (or (= :one cardinality) (nil? cardinality)))
+                (let [id         (tempid/tempid)
+                      new-entity (default-state (fo/ui (get subforms qualified-key)) id)
+                      tempid->id (into {id (tempid/uuid)}
+                                   (comp (filter tempid/tempid?) (remove #{id}) (map (fn [t] [t (tempid/uuid)])))
+                                   (tree-seq coll? seq new-entity))]
+                  [qualified-key {:ident  [target (tempid->id id)]
+                                  :entity (tempid/resolve-tempids new-entity tempid->id)
+                                  :ids    (vals tempid->id)}]))))
+      (get form-options fo/attributes))))
+
+(defn- build-autocreate-ops
+  "Builds ops that add the `children` from `autocreate-children` to the form."
+  [children FormClass form-ident]
+  (let [subforms (fo/subform-options (rc/component-options FormClass))]
+    (mapcat (fn [[k {:keys [ident entity]}]]
+              [(fops/apply-action merge/merge-component (fo/ui (get subforms k)) entity)
+               (fops/apply-action assoc-in (conj form-ident k) ident)])
+      children)))
+
+(defn- mark-autocreated-pristine-ops
+  "Builds ops that make the `children` from `autocreate-children`, as they are now, the unchanged state of the form."
+  [children]
+  (mapv (fn [{:keys [ident]}] (fops/apply-action fs/entity->pristine* ident)) (vals children)))
+
+(defn- forget-pristine-children*
+  "Removes the pristine state of the records with the given `ids`, and of the links at `ks` of the form, so that
+   `fs/dirty-fields` reports no value from before the save."
+  [state-map form-ident ks ids]
+  (let [new? (set ids)]
+    (update state-map ::fs/forms-by-ident
+      (fn [configs]
+        (reduce-kv (fn [m {:keys [row] :as form-id} config]
+                     (assoc m form-id
+                       (cond
+                         (new? row) (assoc config ::fs/pristine-state {})
+                         (= form-id (fs/form-id form-ident)) (update config ::fs/pristine-state #(apply dissoc % ks))
+                         :else config)))
+          {} configs)))))
 
 (defn- build-ui-props-ops
   "Builds ops to initialize user-defined UI props on a loaded form entity."
@@ -1044,19 +1031,22 @@
         state-map      (:fulcro/state-map data)
         {{:keys [after-load]} sfo/triggers} (some-> FormClass rc/component-options)
         after-load-ops (when (fn? after-load)
-                         (after-load env data form-ident))]
+                         (after-load env data form-ident))
+        children       (autocreate-children FormClass form-ident state-map)]
     (log/debug "Loaded. Marking the form complete.")
     (into (clear-server-errors-ops)
       (concat
         ;; Before the form config, so that the new children are part of the pristine form.
-        (build-autocreate-ops FormClass form-ident state-map)
+        (build-autocreate-ops children FormClass form-ident)
         [(fops/apply-action fs/add-form-config* FormClass form-ident {:destructive? true})]
         (mark-complete-ops form-ident)
         (build-ui-props-ops FormClass form-ident)
         (derive-fields-ops data {:form-key form-key :form-ident form-ident})
         (or after-load-ops [])
         ;; Last, so that derived fields don't count as the user's changes.
-        (remember-autocreated-ops FormClass form-ident)))))
+        (mark-autocreated-pristine-ops children)
+        ;; Always, because a reload replaces the children.
+        [(ops/assign :autocreated (not-empty (update-vals children :ids)))]))))
 
 (defn load-picker-options-expr
   "Side-effect expression that loads picker options for all ref fields that have
@@ -1150,7 +1140,10 @@
     (valid? FormClass proposed)))
 
 (defn prepare-save-expr
-  "Expression for initiating the save flow. Calculates the diff and triggers the remote save mutation."
+  "Expression for initiating the save flow. Calculates the diff and triggers the remote save mutation.
+
+   Children that `autocreate-on-load?` created get a tempid here, so that the diff has all of their fields and the link
+   to them, and the server knows that they are new. `on-save-failed-expr` gives them their ordinary id back."
   [_env data _event-name event-data]
   (let [FormClass         (actor-class data)
         form-ident        (actor-ident data)
@@ -1159,14 +1152,20 @@
         id                (get form-options fo/id)
         save-mutation-sym (get form-options fo/save-mutation)
         master-pk         (::attr/qualified-key id)
-        props             (fns/ui->props state-map FormClass form-ident)
+        id->tempid        (into {} (map (fn [id] [id (tempid/tempid)])) (mapcat val (:autocreated data)))
+        props             (-> state-map
+                            (tempid/resolve-tempids id->tempid)
+                            (forget-pristine-children* form-ident (keys (:autocreated data)) (vals id->tempid))
+                            (fns/ui->props FormClass form-ident))
         delta             (fs/dirty-fields props true)
         save-mutation     (or save-mutation-sym `form/save-form)
         params            (merge event-data
                             {::form/delta     delta
                              ::form/master-pk master-pk
                              ::form/id        (second form-ident)})]
-    (into (clear-server-errors-ops)
+    (into (cond-> (clear-server-errors-ops)
+            (seq id->tempid) (into [(fops/apply-action tempid/resolve-tempids id->tempid)
+                                    (ops/assign :autocreated-tempids id->tempid)]))
       [(fops/invoke-remote [(list save-mutation params)]
          {:returning   :actor/form
           :ok-event    :event/saved
@@ -1184,7 +1183,8 @@
         {{:keys [saved]} sfo/triggers} (some-> FormClass rc/component-options)
         {:keys [on-saved]} options
         app          (:fulcro/app env)
-        base-ops     (mark-pristine-ops form-ident)
+        base-ops     (cond-> (mark-pristine-ops form-ident)
+                       (:autocreated data) (into [(ops/assign :autocreated nil) (ops/assign :autocreated-tempids nil)]))
         route-ops    (when route-update
                        (let [{:keys [route-target original-ident current-ident session-id]} route-update]
                          [(ops/assign :com.fulcrologic.rad.form/create? false)
@@ -1227,13 +1227,15 @@
         errors       (some-> (scf/mutation-result data) :com.fulcrologic.rad.form/errors)
         {:keys [on-save-failed]} options
         app          (:fulcro/app env)
-        base-ops     (when (seq errors)
-                       [(fops/assoc-alias :server-errors errors)])
+        tempids      (:autocreated-tempids data)
+        base-ops     (cond-> []
+                       (seq tempids) (conj (fops/apply-action tempid/resolve-tempids (set/map-invert tempids)))
+                       (seq errors) (conj (fops/assoc-alias :server-errors errors)))
         trigger-ops  (when (fn? save-failed)
                        (save-failed env data form-ident))
         _            (when (and app (seq on-save-failed))
                        (rc/transact! app on-save-failed))]
-    (into (or base-ops []) (or trigger-ops []))))
+    (into base-ops (or trigger-ops []))))
 
 (defn undo-all-expr
   "Expression for undoing all form changes. Clears errors and restores pristine state."
