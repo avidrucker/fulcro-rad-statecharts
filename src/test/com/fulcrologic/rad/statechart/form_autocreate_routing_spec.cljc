@@ -2,8 +2,7 @@
   "RULE, from `docs/ai/specs/rad-parity/rp-07-form-lifecycle-parity.md`, requirement 2: \"A freshly loaded form with
    `autocreate-on-load?` is **not** dirty and doesn't block routing.\"
 
-   Fulcro's own `fs/dirty?` counts every record with a tempid as changed, whatever its form config says. So the rule is
-   kept by `form/form-busy?`, which decides whether the user may leave, and what `form/standard-controls` show.
+   Dirty is what Fulcro's own `fs/dirty?` says. The route guard and the standard buttons are checked too.
 
    How to read the specs:
 
@@ -15,6 +14,7 @@
    and then goes to another screen. Only the server is faked."
   (:require
    [clojure.string :as str]
+   [com.fulcrologic.fulcro.algorithms.form-state :as fs]
    [com.fulcrologic.fulcro.algorithms.normalized-state :as fns]
    [com.fulcrologic.fulcro.algorithms.tempid :as tempid]
    [com.fulcrologic.fulcro.algorithms.tx-processing :as txn]
@@ -107,23 +107,56 @@
        :form-key            (if person? ::PersonForm ::AddressForm)
        :value               value})))
 
-(defn save!
-  "The user saves. The server answers with an id for the new address."
+(defn dirty?
+  "What Fulcro says about the form."
+  [env]
+  (fs/dirty? (props env)))
+
+(defn write-street!
+  "Writes a street straight into the app state, as a field that uses `m/set-string!` does. The form's chart isn't told."
+  [{:keys [app] :as env} value]
+  (swap! (::app/state-atom app) assoc-in [:address/id (get-in (props env) [:person/home :address/id]) :address/street] value)
+  env)
+
+(defn click-save!
+  "The user clicks save. `:sent` is what the server gets."
   [{:keys [requests] :as env}]
   (send! env :event/save {})
+  (assoc env :sent (-> @requests first ::txn/ast :children first :params :com.fulcrologic.rad.form/delta)))
+
+(defn sent-address
+  "The address that the server gets, and whether it gets the link from Ann to it."
+  [{:keys [sent]}]
+  (let [link (get-in sent [ann :person/home :after])]
+    {:new?    (tempid/tempid? (second link))
+     :address (update-vals (get sent link) :after)}))
+
+(defn accept!
+  "The server saves, and answers with an id for the new address."
+  [{:keys [requests sent] :as env}]
   (let [{::txn/keys [ast result-handler]} (first @requests)
-        {:keys [dispatch-key params]} (first (:children ast))
-        delta (:com.fulcrologic.rad.form/delta params)
-        id    (get-in (props env) [:person/home :address/id])
-        real  #uuid "ffffffff-ffff-ffff-ffff-000000000009"
-        saved (assoc (update-vals (get delta [:address/id id]) :after) :address/id real)]
+        link  (get-in sent [ann :person/home :after])
+        real  #uuid "ffffffff-ffff-ffff-ffff-000000000009"]
     (reset! requests [])
     (result-handler {:status-code 200
-                     :body        {dispatch-key {:tempids     (if (tempid/tempid? id) {id real} {})
-                                                 :person/id   "ann"
-                                                 :person/name "Ann"
-                                                 :person/home saved}}})
-    (assoc env :sent delta)))
+                     :body        {(-> ast :children first :dispatch-key)
+                                   {:tempids     {(second link) real}
+                                    :person/id   "ann"
+                                    :person/name (:person/name (props env))
+                                    :person/home (assoc (update-vals (get sent link) :after) :address/id real)}}})
+    env))
+
+(defn refuse!
+  "The server refuses the save."
+  [{:keys [requests] :as env}]
+  (let [{::txn/keys [ast result-handler]} (first @requests)]
+    (reset! requests [])
+    (result-handler {:status-code 200
+                     :body        {(-> ast :children first :dispatch-key)
+                                   {:com.fulcrologic.rad.form/errors [{:message "No"}]}}})
+    env))
+
+(defn save! [env] (-> env click-save! accept!))
 
 (defn can-leave?
   "Whether the user gets to the home screen."
@@ -184,11 +217,15 @@
 (specification "GUARD: GIVEN an address was created on load, WHEN the user saves"
   (let [env (save! (type! (open!) :address/street "Elm St"))]
     (assertions
-      "THEN the server gets the new address with its street and its default"
-      (->> (dissoc (:sent env) ann) vals first (#(update-vals % :after)))
-      => {:address/street "Elm St" :address/country "Spain" :address/label "Elm St, Spain"}
-      "THEN the server gets the link to it"
-      (some? (get-in (:sent env) [ann :person/home :after])) => true)))
+      "THEN the server gets the new address with its street and its default, and the link to it"
+      (sent-address env)
+      => {:new? true :address {:address/street "Elm St" :address/country "Spain" :address/label "Elm St, Spain"}}
+      "THEN the server gets no old values for them, because nothing was stored before"
+      (into #{} (comp (mapcat vals) (map :before)) (vals (:sent env))) => #{nil}
+      "THEN the form shows the address with the server's id"
+      (get-in (props env) [:person/home :address/id]) => #uuid "ffffffff-ffff-ffff-ffff-000000000009"
+      "THEN the form is not dirty"
+      (dirty? env) => false)))
 
 (specification "GUARD: GIVEN the created address was saved with another country, WHEN the user types the default country"
   (let [env (-> (open!) (type! :address/country "Peru") (save!))]
@@ -219,3 +256,57 @@
     (buttons (type! (open!) :address/street "Elm St")) => something-changed
     "THEN they do so for a change in the person too"
     (buttons (type! (open!) :person/name "Anna")) => something-changed))
+
+;; ===== Fulcro's own check =====
+
+(specification "CONTROL: GIVEN the server sends an address, WHEN the user opens the form"
+  (assertions
+    "THEN the form is not dirty"
+    (dirty? (open! {:address/id #uuid "ffffffff-ffff-ffff-ffff-000000000001" :address/street "Main St" :address/label "Main St"}))
+    => false))
+
+(specification "PROVE: GIVEN an address was created on load, WHEN the user has changed nothing in the end"
+  (assertions
+    "THEN the form is not dirty after it opened"
+    (dirty? (open!)) => false
+    "THEN it is not dirty after typing a street and pressing undo"
+    (dirty? (-> (open!) (type! :address/street "Elm St") (send! :event/reset {}))) => false
+    "THEN it is not dirty after changing the country and changing it back"
+    (dirty? (-> (open!) (type! :address/country "Peru") (type! :address/country "Spain"))) => false))
+
+(specification "GUARD: GIVEN an address was created on load, WHEN the user has changed something"
+  (assertions
+    "THEN the form is dirty for a new street"
+    (dirty? (type! (open!) :address/street "Elm St")) => true
+    "THEN it is dirty for another country"
+    (dirty? (type! (open!) :address/country "Peru")) => true
+    "THEN it is dirty for a change in the person"
+    (dirty? (type! (open!) :person/name "Anna")) => true
+    "THEN it is dirty for a street that a field wrote without telling the form's chart"
+    (dirty? (write-street! (open!) "Elm St")) => true))
+
+(specification "GUARD: GIVEN a field wrote a street without telling the form's chart, WHEN the user saves"
+  (assertions
+    "THEN the server gets the new address with that street, and the link to it"
+    (update (sent-address (click-save! (write-street! (open!) "Elm St"))) :address dissoc :address/label)
+    => {:new? true :address {:address/street "Elm St" :address/country "Spain"}}))
+
+;; The original RAD does this too.
+(specification "GUARD: GIVEN an address was created on load, WHEN the user changes only the person and saves"
+  (assertions
+    "THEN the server gets the address with its default, and the link to it"
+    (sent-address (click-save! (type! (open!) :person/name "Anna")))
+    => {:new? true :address {:address/street nil :address/country "Spain" :address/label "Spain"}}))
+
+(specification "GIVEN the user typed a street in the created address, WHEN the server refuses the save"
+  (let [refused #(-> (open!) (type! :address/street "Elm St") click-save! refuse!)]
+    (assertions
+      "GUARD: THEN the form still shows the street"
+      (get-in (props (refused)) [:person/home :address/street]) => "Elm St"
+      "GUARD: THEN the form is still dirty"
+      (dirty? (refused)) => true
+      "GUARD: THEN a second save sends the new address and the link again"
+      (sent-address (click-save! (refused)))
+      => {:new? true :address {:address/street "Elm St" :address/country "Spain" :address/label "Elm St, Spain"}}
+      "PROVE: THEN the form is not dirty after undo"
+      (dirty? (send! (refused) :event/reset {})) => false)))
