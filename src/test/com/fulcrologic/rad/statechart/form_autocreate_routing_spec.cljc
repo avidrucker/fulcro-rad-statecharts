@@ -3,7 +3,7 @@
    `autocreate-on-load?` is **not** dirty and doesn't block routing.\"
 
    Fulcro's own `fs/dirty?` counts every record with a tempid as changed, whatever its form config says. So the rule is
-   kept by `form/form-busy?`, which decides whether the user may leave.
+   kept by `form/form-busy?`, which decides whether the user may leave, and what `form/standard-controls` show.
 
    How to read the specs:
 
@@ -131,6 +131,21 @@
   (scr/route-to! app ::Home {})
   (not (scr/route-denied? app)))
 
+(defn buttons
+  "What the user sees on the standard buttons of the form."
+  [{:keys [app] :as env}]
+  (let [options (comp/component-options PersonForm)
+        this    #?(:clj  {:fulcro$isComponent true
+                          :fulcro$options     options
+                          :props              {:fulcro$value (props env) :fulcro$app app}}
+                   :cljs #js {"fulcro$isComponent" true
+                              "fulcro$options"     options
+                              "props"              #js {"fulcro$value" (props env) "fulcro$app" app}})
+        {:com.fulcrologic.rad.form/keys [done undo save]} form/standard-controls]
+    {:leave-button   ((:label done) this)
+     :undo-disabled? (boolean ((:disabled? undo) this))
+     :save-disabled? (boolean ((:disabled? save) this))}))
+
 ;; ===== Specs =====
 
 (specification "CONTROL: GIVEN the server sends an address, WHEN the user opens the form and leaves"
@@ -181,3 +196,26 @@
     (assertions
       "THEN the user can't leave, because Spain is now a change"
       (can-leave? env) => false)))
+
+;; ===== The standard buttons =====
+
+(def nothing-changed {:leave-button "Done" :undo-disabled? true :save-disabled? true})
+(def something-changed {:leave-button "Cancel" :undo-disabled? false :save-disabled? false})
+
+(specification "CONTROL: GIVEN the server sends an address, WHEN the user opens the form"
+  (assertions
+    "THEN the buttons say that nothing has changed"
+    (buttons (open! {:address/id #uuid "ffffffff-ffff-ffff-ffff-000000000001" :address/street "Main St" :address/label "Main St"}))
+    => nothing-changed))
+
+(specification "PROVE: GIVEN an address was created on load, WHEN the user opens the form"
+  (assertions
+    "THEN the buttons say that nothing has changed"
+    (buttons (open!)) => nothing-changed))
+
+(specification "GUARD: GIVEN an address was created on load, WHEN the user changes something"
+  (assertions
+    "THEN the buttons offer to save or undo a new street"
+    (buttons (type! (open!) :address/street "Elm St")) => something-changed
+    "THEN they do so for a change in the person too"
+    (buttons (type! (open!) :person/name "Anna")) => something-changed))

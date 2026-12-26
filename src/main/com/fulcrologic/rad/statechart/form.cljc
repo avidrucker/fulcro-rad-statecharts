@@ -69,7 +69,7 @@
    [taoensso.timbre :as log]))
 
 (declare valid? invalid? cancel! undo-all! save! render-field rendering-env
-  default-state optional-fields mark-fields-complete* form-key->attribute form-chart)
+  form-busy? default-state optional-fields mark-fields-complete* form-key->attribute form-chart)
 
 (defn resolve-form-session-id
   "Returns the statechart session id of the running form whose ident is `form-ident`, reading the current state of
@@ -96,11 +96,11 @@
                                    :label  (fn [this]
                                              (let [props           (comp/props this)
                                                    read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
-                                                   dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
+                                                   dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
                                                (if dirty? (tr "Cancel") (tr "Done"))))
                                    :class  (fn [this]
                                              (let [props  (comp/props this)
-                                                   dirty? (or (:ui/new? props) (fs/dirty? props))]
+                                                   dirty? (or (:ui/new? props) (form-busy? this props))]
                                                (if dirty? "ui tiny primary button negative" "ui tiny primary button positive")))
                                    :action (fn [this] (cancel! {:com.fulcrologic.rad.form/master-form this}))}
    :com.fulcrologic.rad.form/undo {:type      :button
@@ -108,7 +108,7 @@
                                    :disabled? (fn [this]
                                                 (let [props           (comp/props this)
                                                       read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
-                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
+                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
                                                   (not dirty?)))
                                    :label     (fn [_] (tr "Undo"))
                                    :action    (fn [this] (undo-all! {:com.fulcrologic.rad.form/master-form this}))}
@@ -118,7 +118,7 @@
                                                 (let [props           (comp/props this)
                                                       read-only-form? (?! (comp/component-options this :com.fulcrologic.rad.form/read-only?) this)
                                                       remote-busy?    (seq (:com.fulcrologic.fulcro.application/active-remotes props))
-                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (fs/dirty? props)))]
+                                                      dirty?          (if read-only-form? false (or (:ui/new? props) (form-busy? this props)))]
                                                   (or (not dirty?) remote-busy?)))
                                    :label     (fn [_] (tr "Save"))
                                    :class     (fn [this]
