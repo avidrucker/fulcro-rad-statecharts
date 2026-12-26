@@ -17,7 +17,7 @@ jobs:
         include:
           - { arm: tony-main,        ref: 0a0acda0ebde7fe519198bf77b842a57f07675b8 }
           - { arm: tony-rad-parity,  ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
-          - { arm: pr-34,            ref: 655d4ccfc2cd53a1aff6ea608386571e149b04f4 }
+          - { arm: pr-34,            ref: 653de742a2794c30a1cc419263b752abcacc9bbf }
           - { arm: new-not-dirty,    ref: 027a47416b4b05efb2aa6d6167e569216a009c7b }
     name: ${{ matrix.arm }}
     runs-on: ubuntu-24.04
