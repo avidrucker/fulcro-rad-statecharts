@@ -1130,6 +1130,14 @@
           :ok-event    :event/saved
           :error-event :event/save-failed})])))
 
+(def ^:dynamic *saved-trigger-changes*
+  "SCRATCH switch for issue 6. How fields that the `:saved` trigger changes are counted:
+
+   * `:unsaved` - as unsaved changes. The form is marked pristine before the trigger's changes. This is what
+     `rad-parity` does.
+   * `:saved` - as already saved. The form is marked pristine after them. This is what fulcro-rad 1.6.24 does."
+  :unsaved)
+
 (defn on-saved-expr
   "Expression that runs after a successful save. Marks form as pristine,
    rewrites the URL for create saves, invokes any saved triggers, and
@@ -1167,7 +1175,9 @@
                              txn     (eql/ast->query new-ast)]
                          (log/debug "Running on-saved tx:" txn)
                          (rc/transact! app txn)))]
-    (into base-ops (concat (or route-ops []) (or saved-ops [])))))
+    (case *saved-trigger-changes*
+      :unsaved (into base-ops (concat (or route-ops []) (or saved-ops [])))
+      :saved (into [] (concat route-ops saved-ops base-ops)))))
 
 (defn on-save-failed-expr
   "Expression that handles save failure. Stores the `::form/errors` from the save mutation's return value in the
