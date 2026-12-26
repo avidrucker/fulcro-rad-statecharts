@@ -174,13 +174,74 @@
      :save-again    (do ((:save! b)) ((:look b)))
      :save-new-name (do ((:type! c) :account/name "Sara") ((:save! c)) ((:look c)))}))
 
-(specification "record"
-  (doseq [[label Form trigger edits]
-          [["message only" OptionalForm show-message {:password/hashed-value "new-pass"}]
-           ["clear, optional password" OptionalForm clear-password {:password/hashed-value "new-pass"}]
-           ["clear, required password" RequiredForm clear-password {:password/hashed-value "new-pass"}]
-           ["tidy name" OptionalForm tidy-name {:account/name "  Sally Ann "}]]
-          answer [:saved :unsaved :original]]
-    (println "RESULT" label answer (try (pr-str (story answer Form trigger edits))
-                                     (catch Throwable t (str "THREW " (ex-message t) " " (first (.getStackTrace t)))))))
-  (assertions "recorded" true => true))
+(defn seen [screen unsaved? database] {:screen screen :unsaved? unsaved? :database database})
+
+(defn under-each [Form trigger edits]
+  (into {} (map (fn [answer] [answer (story answer Form trigger edits)])) [:saved :unsaved :original]))
+
+(def new-password {:password/hashed-value "new-pass"})
+
+(specification "CONTROL: GIVEN the app only shows a message after a save, WHEN Sally saves a new password"
+  (let [saved    (seen ["Sally" "new-pass"] false ["Sally" "new-pass"])
+        expected {:after-save    saved
+                  :can-leave?    true
+                  :save-again    saved
+                  :save-new-name (seen ["Sara" "new-pass"] false ["Sara" "new-pass"])}]
+    (assertions
+      "THEN both answers and the original do the same, and nothing is lost"
+      (under-each OptionalForm show-message new-password)
+      => {:saved expected :unsaved expected :original (assoc expected :can-leave? nil)})))
+
+(specification "DIFFERS: GIVEN the app clears the password box after a save, and the password is optional"
+  (let [{:keys [saved unsaved original]} (under-each OptionalForm clear-password new-password)
+        kept (seen ["Sally" ""] false ["Sally" "new-pass"])
+        good {:after-save    kept
+              :can-leave?    true
+              :save-again    kept
+              :save-new-name (seen ["Sara" ""] false ["Sara" "new-pass"])}]
+    (assertions
+      "THEN under SAVED the password stays in the database"
+      saved => good
+      "THEN the original does the same"
+      original => (assoc good :can-leave? nil)
+      "THEN under UNSAVED she can't leave, and the next save stores an empty password in the database"
+      unsaved => {:after-save    (seen ["Sally" ""] true ["Sally" "new-pass"])
+                  :can-leave?    false
+                  :save-again    (seen ["Sally" ""] false ["Sally" ""])
+                  :save-new-name (seen ["Sara" ""] false ["Sara" ""])})))
+
+(specification "DIFFERS: GIVEN the app clears the password box after a save, and the password is required"
+  (let [{:keys [saved unsaved original]} (under-each RequiredForm clear-password new-password)
+        kept    (seen ["Sally" ""] false ["Sally" "new-pass"])
+        blocked (seen ["Sara" ""] true ["Sally" "new-pass"])]
+    (assertions
+      "THEN under UNSAVED she can't leave, and can't save either. The password is not lost"
+      unsaved => {:after-save    (seen ["Sally" ""] true ["Sally" "new-pass"])
+                  :can-leave?    false
+                  :save-again    (seen ["Sally" ""] true ["Sally" "new-pass"])
+                  :save-new-name blocked}
+      "THEN under SAVED she can leave, but can't save a new name while the box is empty"
+      saved => {:after-save kept :can-leave? true :save-again kept :save-new-name blocked}
+      "THEN the original does save the new name"
+      original => {:after-save    kept
+                   :can-leave?    nil
+                   :save-again    kept
+                   :save-new-name (seen ["Sara" ""] false ["Sara" "new-pass"])})))
+
+(specification "DIFFERS: GIVEN the app tidies the name after a save, WHEN Sally saves a name with extra spaces"
+  (let [{:keys [saved unsaved original]} (under-each OptionalForm tidy-name {:account/name "  Sally Ann "})
+        untidy (seen ["Sally Ann" "old-pass"] false ["  Sally Ann " "old-pass"])
+        silent {:after-save    untidy
+                :can-leave?    true
+                :save-again    untidy
+                :save-new-name (seen ["Sara" "old-pass"] false ["Sara" "old-pass"])}]
+    (assertions
+      "THEN under SAVED the screen shows the tidy name, but the database keeps the untidy one, also after a second save"
+      saved => silent
+      "THEN the original does the same"
+      original => (assoc silent :can-leave? nil)
+      "THEN under UNSAVED she can't leave until she saves again, and that stores the tidy name"
+      unsaved => {:after-save    (seen ["Sally Ann" "old-pass"] true ["  Sally Ann " "old-pass"])
+                  :can-leave?    false
+                  :save-again    (seen ["Sally Ann" "old-pass"] false ["Sally Ann" "old-pass"])
+                  :save-new-name (seen ["Sara" "old-pass"] false ["Sara" "old-pass"])})))
