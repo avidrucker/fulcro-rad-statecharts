@@ -461,14 +461,38 @@
   (let [session-id (resolve-form-session-id app-ish form-ident)]
     (scf/send! app-ish session-id :event/exit {})))
 
+(defn- only-untouched-autocreated?
+  "Returns true if the only unsaved changes in `props` are records that `autocreate-on-load?` created, as they were
+   right after the load. `fs/dirty?` can't tell these from the user's changes, because it counts every record with a
+   tempid as changed."
+  [app props]
+  (let [autocreated (::autocreated (raw.app/current-state app))
+        changes     (fs/dirty-fields props false)
+        untouched?  (fn [ident]
+                      (when-let [original (and (tempid/tempid? (second ident)) (get autocreated ident))]
+                        (let [fields (get changes ident)]
+                          (or
+                            (every? (fn [[k v]] (= v (get original k))) fields)
+                            ;; Undo empties new records.
+                            (every? nil? (vals fields))))))]
+    (and
+      (seq autocreated)
+      (every? (fn [[ident fields]]
+                (or
+                  (untouched? ident)
+                  (every? (fn [v] (and (eql/ident? v) (untouched? v))) (vals fields))))
+        changes))))
+
 (defn form-busy?
   "Returns true if the form has unsaved changes. Used by the routing system
    (via `sfro/busy?`) to guard against navigating away from dirty forms.
 
+   A record that `autocreate-on-load?` created doesn't count until the user changes it.
+
    Called with pre-resolved props: `(form-busy? app props)` where props
    are the UI props of the form component, resolved by the routing system."
-  [_app props]
-  (boolean (and props (fs/dirty? props))))
+  [app props]
+  (boolean (and props (fs/dirty? props) (not (only-untouched-autocreated? app props)))))
 
 (def form-pre-merge
   "[component-options key->attribute]
@@ -919,6 +943,22 @@
                    (fops/apply-action assoc-in new-ident new-entity)]))
         attrs-to-create))))
 
+(defn- remember-autocreated-ops
+  "Builds an op that records the autocreated children of a form as they are now, for `form-busy?`."
+  [FormClass form-ident]
+  (let [subforms (fo/subform-options (rc/component-options FormClass))
+        ks       (filterv #(true? (get-in subforms [% :com.fulcrologic.rad.form/autocreate-on-load?])) (keys subforms))]
+    (when (seq ks)
+      [(fops/apply-action
+         (fn [state-map]
+           (reduce
+             (fn [s k]
+               (let [ident (get-in s (conj form-ident k))]
+                 (if (and (eql/ident? ident) (tempid/tempid? (second ident)))
+                   (assoc-in s [::autocreated ident] (dissoc (get-in s ident) ::fs/config))
+                   s)))
+             state-map ks)))])))
+
 (defn- build-ui-props-ops
   "Builds ops to initialize user-defined UI props on a loaded form entity."
   [FormClass form-ident]
@@ -1014,7 +1054,9 @@
         (mark-complete-ops form-ident)
         (build-ui-props-ops FormClass form-ident)
         (derive-fields-ops data {:form-key form-key :form-ident form-ident})
-        (or after-load-ops [])))))
+        (or after-load-ops [])
+        ;; Last, so that derived fields don't count as the user's changes.
+        (remember-autocreated-ops FormClass form-ident)))))
 
 (defn load-picker-options-expr
   "Side-effect expression that loads picker options for all ref fields that have

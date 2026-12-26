@@ -46,3 +46,9 @@
 - `scf/mutation-result` is already the mutation's return value (`:body vals first`). Read `::form/errors` from it directly, never `(get result save-mutation)`.
 - Errors are cleared by `prepare-save-expr` (start of every save) and by undo. A refused save sets them again.
 - Server-side detection: RAD's `default-remote-error?` (from `fulcro-rad-app`) treats a body with `com.fulcrologic.rad.form/save-form` `::form/errors` as an error. A custom `fo/save-mutation` needs its own `:remote-error?`.
+
+## `autocreate-on-load?` (form.cljc)
+
+- `on-loaded-expr` creates the children first, then adds the form config, so a created child is part of the form.
+- A created child has a tempid, and `fs/dirty?` counts every record with a tempid as changed. So `fs/dirty?` is true for a freshly loaded form with a created child. `form-busy?` is false until the user changes something: it compares the child with its state after the load, kept under `::form/autocreated` in the app state.
+- Don't give the child a real id to make `fs/dirty?` false. The link from the parent is then already pristine, so a save never sends it.
