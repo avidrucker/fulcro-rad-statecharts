@@ -92,7 +92,13 @@
 (defn show-cached! [this] (report/start-report! (show! this :cached CachedReport) CachedReport))
 (defn show-paged! [this status]
   (spr/start-server-paginated-report! (show! this :paged PagedReport) PagedReport {:route-params {:paged-status status}}))
-(defn show-container! [this] (container/start-container! (show! this :container BillContainer) BillContainer {}))
+(defn show-container!
+  "The container stores its child under the child's registry key, but queries for it under `:bills`. So this puts it there."
+  [this]
+  (let [app (show! this :container BillContainer)]
+    (swap! (::app/state-atom app) assoc-in (conj (comp/get-ident BillContainer {}) :bills)
+      (comp/get-ident BillReport {:com.fulcrologic.rad.report/id :bills}))
+    (container/start-container! app BillContainer {})))
 
 ;; PR 37: the form empties the note after it was saved.
 (form/defsc-form TaskForm [this props]
