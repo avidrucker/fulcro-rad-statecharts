@@ -7,22 +7,20 @@ const { expect, test } = require('@playwright/test');
 const field = (page, key) => page.locator(`[data-rad-type="form-field"][data-rad-field="${key}"]`).first();
 const input = (page, key) => field(page, key).locator('input, select');
 
+// What the table shows after each step. Add what your stories are about.
 async function look(page) {
   return page.evaluate(() => {
     const seen = {};
-    const get = (k) => document.querySelector(`[data-rad-type="form-field"][data-rad-field="${k}"]`);
-    const names = {
-      ':line-item/item': 'item', ':line-item/quantity': 'quantity', ':line-item/quoted-price': 'price',
-      ':line-item/subtotal': 'subtotal', ':invoice/total': 'total', ':account/name': 'name', ':account/email': 'email',
-    };
-    for (const [k, name] of Object.entries(names)) {
-      const el = get(k); if (!el) continue;
-      const i = el.querySelector('input, select');
-      if (!i && name === 'item') continue;
-      seen[name] = i ? (i.tagName === 'SELECT' ? (i.selectedOptions[0] || {}).text || '' : i.value) : el.innerText;
-      const err = el.querySelector('[data-rad-type="field-error"]');
-      if (err) seen[name + ' message'] = err.innerText;
+    const q = (s) => document.querySelector(s);
+    const title = q('[data-rad-type="form-title"], h1'); if (title) seen.page = title.innerText;
+    const name = q('[data-rad-type="form-field"][data-rad-field=":account/name"] input'); if (name) seen.name = name.value;
+    const street = q('[data-rad-type="subform"][data-rad-field=":account/primary-address"] [data-rad-field=":address/street"] input');
+    if (street) seen.street = street.value || '(empty)';
+    for (const k of ['done', 'save']) {
+      const b = q(`button[data-story="${k}"]`);
+      if (b) seen[k === 'done' ? 'leave button' : 'save button'] = b.innerText + (b.disabled ? ' (greyed out)' : '');
     }
+    const w = q('[data-rad-type="route-denied-modal"] p'); if (w) seen.warning = w.innerText;
     return seen;
   });
 }
@@ -75,6 +73,8 @@ class Story {
     fs.writeFileSync(path.join(dir, this.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.md'), md);
     console.log(md);
     const failed = this.rows.filter((r) => r.ok === false);
+    fs.writeFileSync(path.join(dir, this.title.split(/[ :]/)[0].toLowerCase() + '.json'),
+      JSON.stringify({ title: this.title, ok: failed.length === 0, failed: failed.map((r) => r.text), rows: this.rows }));
     expect(failed.map((r) => `${r.n}. ${r.text}`), 'steps that did not hold').toEqual([]);
   }
 }

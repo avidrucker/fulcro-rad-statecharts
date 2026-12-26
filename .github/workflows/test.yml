@@ -7,18 +7,28 @@ permissions:
   contents: write
 
 env:
-  TICKET: issue-13
+  TICKET: issue-15
 
 jobs:
   browser:
     strategy:
       fail-fast: false
       matrix:
-        arm: [now, with-fix]
+        include:
+          - { arm: tony-main,        ref: 0a0acda0ebde7fe519198bf77b842a57f07675b8 }
+          - { arm: tony-rad-parity,  ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
+          - { arm: pr-34,            ref: 655d4ccfc2cd53a1aff6ea608386571e149b04f4 }
+          - { arm: new,              ref: 272f908cde45a516d2ac8c79f33838e6d5d87267 }
+          - { arm: new-with-buttons, ref: 641c8ecde5f4577735b9f84f041bf824f065752f }
     name: ${{ matrix.arm }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ matrix.ref }}' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: stories }
+      # The version of the code comes from its own commit. The stories, and what they add to the demo, are the same for all.
+      - run: rm -rf e2e && mv stories/e2e . && rm -rf stories && cp -r e2e/demo/. src/demo/
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with: { distribution: temurin, java-version: '21' }
       - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
@@ -26,8 +36,6 @@ jobs:
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with: { node-version: 24 }
-      - if: matrix.arm == 'with-fix'
-        run: git apply e2e/fix.patch
       - run: git diff --stat
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec shadow-cljs compile main
@@ -42,7 +50,7 @@ jobs:
       - if: always()
         run: |
           sudo apt-get install -y -qq ffmpeg > /dev/null
-          mkdir -p "$RUNNER_TEMP/r" && cp e2e/out/stories/*.md "$RUNNER_TEMP/r/" || true
+          mkdir -p "$RUNNER_TEMP/r" && cp e2e/out/stories/* "$RUNNER_TEMP/r/" || true
           for v in e2e/out/raw/*/video.webm; do n=$(basename "$(dirname "$v")"); ffmpeg -nostdin -loglevel error -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart "$RUNNER_TEMP/r/$n.mp4"; done
           cd "$RUNNER_TEMP/r" && git init -q && git checkout -q -b "results/$TICKET-$ARM" && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -q -m "Results of $GITHUB_SHA"
@@ -59,8 +67,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
-          for arm in now with-fix; do git fetch -q --depth 1 origin "results/$TICKET-$arm" && mkdir "$RUNNER_TEMP/$arm" && git archive FETCH_HEAD | tar x -C "$RUNNER_TEMP/$arm"; done
-          mkdir "$RUNNER_TEMP/v" && e2e/stack-videos.sh "$RUNNER_TEMP/now" "$RUNNER_TEMP/with-fix" "$RUNNER_TEMP/v/$TICKET-now-and-with-fix.mp4"
+          arms='tony-main tony-rad-parity pr-34 new new-with-buttons'
+          for arm in $arms; do git fetch -q --depth 1 origin "results/$TICKET-$arm" && mkdir "$RUNNER_TEMP/$arm" && git archive FETCH_HEAD | tar x -C "$RUNNER_TEMP/$arm"; done
+          mkdir "$RUNNER_TEMP/v" && python3 e2e/table.py "$RUNNER_TEMP" $arms | tee "$RUNNER_TEMP/v/README.md"
+          e2e/stack-videos.sh "$RUNNER_TEMP/v/$TICKET-side-by-side.mp4" "Tony rad-parity=$RUNNER_TEMP/tony-rad-parity" "PR 34=$RUNNER_TEMP/pr-34" "Our new version + buttons=$RUNNER_TEMP/new-with-buttons"
           cd "$RUNNER_TEMP/v" && git init -q && git checkout -q -b "results/$TICKET-video" && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -q -m "Results of $GITHUB_SHA"
           git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" HEAD
