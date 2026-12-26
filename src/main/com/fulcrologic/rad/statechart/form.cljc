@@ -1176,8 +1176,8 @@
                          (log/debug "Running on-saved tx:" txn)
                          (rc/transact! app txn)))]
     (case *saved-trigger-changes*
-      :unsaved (into base-ops (concat (or route-ops []) (or saved-ops [])))
-      :saved (into [] (concat route-ops saved-ops base-ops)))))
+      :saved (into base-ops (concat (or route-ops []) (or saved-ops [])))
+      :unsaved (into [] (concat route-ops saved-ops base-ops)))))
 
 (defn on-save-failed-expr
   "Expression that handles save failure. Stores the `::form/errors` from the save mutation's return value in the
