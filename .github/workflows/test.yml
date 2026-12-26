@@ -6,20 +6,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { arm: tony-rad-parity-1, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
-          - { arm: tony-rad-parity-2, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
-          - { arm: pr-34-new-1, ref: 653de742a2794c30a1cc419263b752abcacc9bbf }
-          - { arm: pr-34-new-2, ref: 653de742a2794c30a1cc419263b752abcacc9bbf }
-    name: ${{ matrix.arm }}
+        machine: [1, 2, 3, 4, 5, 6]
+    name: machine-${{ matrix.machine }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cp -r ab "$RUNNER_TEMP/ab"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: '${{ matrix.ref }}' }
+        with: { ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b, path: tony }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: 653de742a2794c30a1cc419263b752abcacc9bbf, path: new }
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with: { distribution: temurin, java-version: '21' }
       - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
         with: { cli: 1.12.6.1673 }
-      - run: clojure -M:dev:tests:demo -i "$RUNNER_TEMP/ab/run.clj" 2>&1 | tail -40
+      # Both versions take turns on the same machine. Half of the machines start with the other version.
+      - run: |
+          if [ $(( ${{ matrix.machine }} % 2 )) = 0 ]; then order='tony new new tony tony new'; else order='new tony tony new new tony'; fi
+          for v in $order; do echo "ARM $v $(cd $v && clojure -M:dev:tests:demo -i "$RUNNER_TEMP/ab/run.clj" 2>&1 | grep RESULT)"; done
