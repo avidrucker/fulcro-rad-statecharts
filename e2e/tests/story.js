@@ -18,6 +18,7 @@ async function look(page) {
     for (const [k, name] of Object.entries(names)) {
       const el = get(k); if (!el) continue;
       const i = el.querySelector('input, select');
+      if (!i && name === 'item') continue;
       seen[name] = i ? (i.tagName === 'SELECT' ? (i.selectedOptions[0] || {}).text || '' : i.value) : el.innerText;
       const err = el.querySelector('[data-rad-type="field-error"]');
       if (err) seen[name + ' message'] = err.innerText;

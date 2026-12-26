@@ -28,7 +28,8 @@ async function type(page, key, text) {
 }
 
 const number = (page, key) => async () => parseFloat(await input(page, key).inputValue());
-const save = (page) => page.locator('[data-rad-action="save"]').click();
+// Each line of the invoice has a Save button too. The user presses the top one, which belongs to the invoice.
+const save = (page) => page.locator('[data-rad-action="save"]').first().click();
 
 test('CONTROL: a typed quantity is shown and saved', async ({ page }) => {
   const s = new Story(page, 'CONTROL: a typed quantity is shown and saved');
