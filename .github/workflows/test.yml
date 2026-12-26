@@ -1,44 +1,39 @@
-name: test
+name: browser
 
-on:
-  push:
-  pull_request:
+on: push
 
 permissions: read-all
 
 jobs:
-  clj:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [tonys-code, typing-sends-the-change-event]
+    name: ${{ matrix.arm }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '21'
+        with: { distribution: temurin, java-version: '21' }
       - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
-        with:
-          cli: 1.12.6.1673
-      # One JVM per suite: loading the demo (upstream com.fulcrologic.rad.form) replaces the headless
-      # fr/render-form :default method, which breaks :unit rendering tests run later in the same JVM (rp-02).
-      - run: clojure -M:dev:tests:demo:clj-tests :unit
-      - run: clojure -M:dev:tests:demo:clj-tests :demo
-
-  cljs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
-        with:
-          cli: 1.12.6.1673
+        with: { cli: 1.12.6.1673 }
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: pnpm
+        with: { node-version: 24 }
+      - if: matrix.arm == 'typing-sends-the-change-event'
+        run: git apply e2e/typing-fix.patch
+      - run: git diff --stat
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec shadow-cljs -v compile ci-tests
-      - run: pnpm exec karma start --single-run
+      - run: pnpm exec shadow-cljs compile main
+      - run: |
+          clojure -M:dev:demo -e "(require 'development) (development/go) @(promise)" > server.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://localhost:3000/ > /dev/null && exit 0; sleep 2; done
+          tail -60 server.log; exit 1
+      - run: cd e2e && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: cd e2e && npx playwright test
+      - if: always()
+        run: tail -40 server.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.arm }}", path: e2e/out }

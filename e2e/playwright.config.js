@@ -1,0 +1,16 @@
+const { defineConfig } = require('@playwright/test');
+module.exports = defineConfig({
+  testDir: './tests',
+  timeout: 90000,
+  expect: { timeout: 4000 },
+  workers: 1,
+  retries: 0,
+  reporter: [['list'], ['json', { outputFile: 'out/results.json' }]],
+  outputDir: 'out/raw',
+  use: {
+    baseURL: 'http://localhost:3000',
+    viewport: { width: 900, height: 640 },
+    video: { mode: 'on', size: { width: 900, height: 640 } },
+    launchOptions: { slowMo: 60 },
+  },
+});
