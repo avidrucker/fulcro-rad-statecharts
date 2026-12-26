@@ -7,6 +7,7 @@
    [com.example.model.item :as item]
    [com.example.model.line-item :as line-item]
    [com.example.model.part :as part]
+   [com.example.model.question :as question]
    [com.fulcrologic.rad.attributes :as attr]))
 
 (def all-attributes (vec (concat
@@ -16,7 +17,8 @@
                            item/attributes
                            invoice/attributes
                            line-item/attributes
-                           part/attributes)))
+                           part/attributes
+                           question/attributes)))
 
 (def all-attribute-validator (attr/make-attribute-validator all-attributes))
 

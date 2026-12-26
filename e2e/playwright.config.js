@@ -10,7 +10,7 @@ module.exports = defineConfig({
   use: {
     actionTimeout: 5000,
     baseURL: 'http://localhost:3000',
-    viewport: { width: 900, height: 640 },
+    viewport: { width: 900, height: 640 }, deviceScaleFactor: 2,
     video: { mode: 'on', size: { width: 900, height: 640 } },
     launchOptions: { slowMo: 60 },
   },

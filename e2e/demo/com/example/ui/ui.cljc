@@ -9,7 +9,7 @@
    [com.example.ui.item-forms :refer [ItemForm]]
    [com.example.ui.inventory-report :refer [InventoryReport]]
    [com.example.ui.invoice-report :refer [InvoiceReport]]
-   [com.example.ui.part-forms :as part-forms :refer [ListsPage PartsPage]]
+   [com.example.ui.question-pages :as question :refer [QuestionPage TaskForm]]
    [com.fulcrologic.fulcro.application :as app]
    [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
    [com.fulcrologic.rad.ids :refer [new-uuid]]
@@ -60,9 +60,10 @@
 
         (scr/rstate {:route/target `LandingPage})
 
-        ;; Added for issue 16, not part of Tony's demo.
-        (scr/rstate {:route/target `PartsPage})
-        (scr/rstate {:route/target `ListsPage})
+        ;; Added for the question pictures, not part of Tony's demo.
+        (scr/rstate {:route/target `QuestionPage})
+        (form/form-route-state {:route/target TaskForm
+                                :route/params #{:id}})
 
         ;; Reports
         (report/report-route-state {:route/target InventoryReport})
@@ -122,10 +123,11 @@
           (nav-button "Acct 101 Invoices"
             (fn [] (scr/route-to! this AccountInvoices {:account/id (new-uuid 101)})))
 
-          (nav-button "Parts 1-23 and 4-56" (fn [] (part-forms/show-parts! this "1-23" "4-56")))
-          (nav-button "Parts 1-23 and 12-3" (fn [] (part-forms/show-parts! this "1-23" "12-3")))
-          (nav-button "Items and Invoices" (fn [] (part-forms/show-different-lists! this)))
-          (nav-button "Re-orders and Reorders" (fn [] (part-forms/show-similar-lists! this)))
+          (nav-button "Cached report" (fn [] (question/show-cached! this)))
+          (nav-button "Open bills" (fn [] (question/show-paged! this "open")))
+          (nav-button "Paid bills" (fn [] (question/show-paged! this "paid")))
+          (nav-button "Bills container" (fn [] (question/show-container! this)))
+          (nav-button "Task" (fn [] (form/edit! this TaskForm "t1")))
 
           (when busy?
             (dom/span {:data-rad-type "busy-indicator"} "Loading...")))
