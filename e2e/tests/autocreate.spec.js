@@ -82,3 +82,20 @@ story('STORY-5: I am warned before I lose an address that I typed', async (s, pa
   await s.when('click Inventory, without saving', () => nav(page, 'Inventory').click());
   await s.then('the warning "You have unsaved changes"', () => expect(warning(page)).toContainText('You have unsaved changes'));
 });
+
+const dirty = (page) => page.locator('[data-story="dirty"]');
+const undo = async (page) => { await standard(page, 'undo').click(); await page.waitForTimeout(800); };
+
+story('STORY-6: Fulcro itself says that a form that I only looked at has not changed', async (s, page) => {
+  await s.when("open Sam's account, which has no address", () => openAccount(page, 'Sam'));
+  await s.then('"not changed" as the answer of fs/dirty?', () => expect(dirty(page)).toHaveText('not changed'));
+});
+
+story('STORY-7: after typing a street and pressing Undo, Fulcro says "not changed" again', async (s, page) => {
+  await s.when("open Barbara's account, which has no address", () => openAccount(page, 'Barbara'));
+  await s.when('type "7 Elm Road" as the street', () => typeStreet(page, '7 Elm Road'));
+  await s.then('"changed" as the answer of fs/dirty?', () => expect(dirty(page)).toHaveText('changed'));
+  await s.when('click the standard Undo button', () => undo(page));
+  await s.then('an empty Street box', () => expect(street(page)).toHaveValue(''));
+  await s.then('"not changed" as the answer of fs/dirty?', () => expect(dirty(page)).toHaveText('not changed'));
+});

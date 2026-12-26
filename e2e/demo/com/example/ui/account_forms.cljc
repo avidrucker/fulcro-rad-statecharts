@@ -6,6 +6,7 @@
       :cljs [com.fulcrologic.fulcro.dom :as dom])
    [com.example.model.account :as account]
    [com.example.ui.address-forms :refer [AddressForm]]
+   [com.fulcrologic.fulcro.algorithms.form-state :as fs]
    [com.fulcrologic.fulcro.components :as comp]
    [com.fulcrologic.rad.form-options :as fo]
    [com.fulcrologic.rad.statechart.form :as form]))
@@ -51,6 +52,8 @@
                                                                      :prepend))}}}
   (dom/div nil
     (standard-buttons this)
+    (dom/div nil "Fulcro's own check, fs/dirty?: "
+      (dom/b {:data-story "dirty"} (if (fs/dirty? props) "changed" "not changed")))
     (form/render-layout this props)))
 
 (form/defsc-form BriefAccountForm [this props]

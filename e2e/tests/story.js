@@ -20,6 +20,7 @@ async function look(page) {
       const b = q(`button[data-story="${k}"]`);
       if (b) seen[k === 'done' ? 'leave button' : 'save button'] = b.innerText + (b.disabled ? ' (greyed out)' : '');
     }
+    const d = q('[data-story="dirty"]'); if (d) seen['fs/dirty?'] = d.innerText;
     const w = q('[data-rad-type="route-denied-modal"] p'); if (w) seen.warning = w.innerText;
     return seen;
   });
