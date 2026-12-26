@@ -20,5 +20,5 @@ jobs:
           cli: 1.12.6.1673
       # One JVM per suite: loading the demo (upstream com.fulcrologic.rad.form) replaces the headless
       # fr/render-form :default method, which breaks :unit rendering tests run later in the same JVM (rp-02).
-      - run: clojure -M:dev:tests:demo:clj-tests :demo --focus com.example.headless-saved-trigger-tests
+      - run: clojure -M:dev:tests:demo:clj-tests :demo --focus com.example.headless-saved-trigger-tests --no-capture-output
 
