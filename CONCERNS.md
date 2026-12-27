@@ -55,7 +55,7 @@ Agreement between the original RAD and the statecharts library is evidence. It i
 ## C-6: Fast typing can lose a letter in a box that tells the form's chart
 
 - **Logged:** 2026-12-27, seen in Chrome on the branch `prototype/two-lights` (issue 50), which is built on `rad-parity` 9ec570f
-- **What happens:** with 0 or 20 ms between letters, 3 of 10 attempts at "Sally Ann Smith" lost a letter. With 60 or 120 ms, 0 of 10. A box that writes to the form's data directly lost none.
+- **What happens:** with 0 or 20 ms between letters, 2 to 6 of 10 attempts at "Sally Ann Smith" lost a letter, in two runs. With 60 or 120 ms, 0 of 10. A box that writes to the form's data directly lost none.
 - **Which box:** Fulcro's `StringBufferedInput` with `form/input-changed!`. This was a development build, and a test typed, not a person.
 - **Guess, not tested:** the chart takes the edit in a moment later, and the box then goes back to the older text
 - **Not checked:** the original RAD, a release build, and the boxes of the Semantic UI plugin
