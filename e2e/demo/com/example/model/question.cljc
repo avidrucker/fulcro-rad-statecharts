@@ -30,6 +30,17 @@
    ::pc/output  [{:bill/all [:bill/id :bill/name]}]
    ::pc/resolve (fn [{:keys [query-params]} _] {:bill/all (matching query-params)})})
 
+;; Issue 12: invoices with a status.
+(defattr bill12-id :bill12/id :string {ao/identity? true})
+(defattr bill12-name :bill12/name :string {ao/identities #{:bill12/id}})
+(defattr all-bills12 :bill12/all :ref
+  {ao/target    :bill12/id
+   ::pc/output  [{:bill12/all [:bill12/id :bill12/name]}]
+   ::pc/resolve (fn [{:keys [query-params]} _]
+                  {:bill12/all (vec (for [status ["late" "paid" "new"] n (range 1 4)
+                                          :when (contains? #{nil "" "all" status} (:status query-params))]
+                                      {:bill12/id (str status "-" n) :bill12/name (str status " invoice " n)}))})})
+
 (defattr paged-bills :bill/paged :ref
   {ao/target    :bill/id
    ::pc/output  [{:bill/paged [:total {:results [:bill/id :bill/name]}]}]
@@ -43,4 +54,5 @@
 (defattr task-name :task/name :string {ao/identities #{:task/id} ao/schema :production})
 (defattr task-note :task/note :string {ao/identities #{:task/id} ao/schema :production})
 
-(def attributes [tick-id tick-time ticks bill-id bill-name all-bills paged-bills task-id task-name task-note])
+(def attributes [tick-id tick-time ticks bill-id bill-name all-bills paged-bills task-id task-name task-note
+                 bill12-id bill12-name all-bills12])

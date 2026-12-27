@@ -1,4 +1,4 @@
-// Two pictures for each question to Tony. Every story says what an app might expect. Tony hasn't confirmed any of them.
+// The pictures for issue 12. The stories say what an app might expect. Tony hasn't confirmed them.
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
@@ -21,51 +21,41 @@ function story(title, body) {
   test(title, async ({ page }) => { const s = new Story(page, title); await page.goto('/'); await expect(nav(page, 'Invoices')).toBeVisible(); await body(s, page); s.finish(); });
 }
 
-story('PR33: the app says keep the cached rows, and they are kept', async (s, page) => {
-  let before;
-  await s.when('open the report', () => go(page, 'Cached report'));
-  await s.then('one row', () => expect(rows(page)).toHaveCount(1));
-  before = await rows(page).first().innerText();
-  await picture(page, 'pr33-1');
+const status = (page) => page.locator('#control-status');
+async function type(page, value) {
+  await status(page).click(); await status(page).press('ControlOrMeta+a'); await status(page).pressSequentially(value, { delay: 200 }); await page.waitForTimeout(1500);
+}
+const three = (s) => [1, 2, 3].map((n) => `${s} invoice ${n}`);
+
+async function openAndChoose(s, page) {
+  await s.when('open the dashboard through a link to the late invoices', () => go(page, 'Dashboard, link to late'));
+  await s.then('the filter "late" and the late invoices', async () => { await expect(status(page)).toHaveValue('late'); await expect(rows(page)).toHaveText(three('late')); });
+  await s.when('type "paid" as the status', () => type(page, 'paid'));
+  await s.then('the filter "paid" and the paid invoices', async () => { await expect(status(page)).toHaveValue('paid'); await expect(rows(page)).toHaveText(three('paid')); });
+}
+
+story('CONTROL: without a link, the filter that I typed is still there when I come back', async (s, page) => {
+  await s.when('open the dashboard', () => go(page, 'Dashboard'));
+  await s.then('the filter "all"', () => expect(status(page)).toHaveValue('all'));
+  await s.when('type "paid" as the status', () => type(page, 'paid'));
   await s.when('go to the inventory', () => go(page, 'Inventory'));
-  await s.when('come back to the report', () => go(page, 'Cached report'));
-  await picture(page, 'pr33-2');
-  await s.then(`the same time as before: ${before}`, () => expect(rows(page).first()).toHaveText(before));
+  await s.when('come back to the dashboard', () => go(page, 'Dashboard'));
+  await s.then('the filter "paid" and the paid invoices', async () => { await expect(status(page)).toHaveValue('paid'); await expect(rows(page)).toHaveText(three('paid')); });
 });
 
-story('PR35: every page belongs to the bills that I asked for', async (s, page) => {
-  await s.when('open the open bills', () => go(page, 'Open bills'));
-  await s.then('open bills 1 and 2', () => expect(rows(page)).toHaveText(['open bill 1', 'open bill 2']));
-  await s.when('click Next', async () => { await page.locator('[data-rad-type="pagination-next"]').click(); await page.waitForTimeout(1200); });
-  await s.then('open bills 3 and 4', () => expect(rows(page)).toHaveText(['open bill 3', 'open bill 4']));
-  await s.when('go to the paid bills', () => go(page, 'Paid bills'));
-  await s.then('paid bills 1 and 2', () => expect(rows(page)).toHaveText(['paid bill 1', 'paid bill 2']));
-  await picture(page, 'pr35-1');
-  await s.when('click Next', async () => { await page.locator('[data-rad-type="pagination-next"]').click(); await page.waitForTimeout(1200); });
-  await picture(page, 'pr35-2');
-  await s.then('paid bills 3 and 4', () => expect(rows(page)).toHaveText(['paid bill 3', 'paid bill 4']));
-});
-
-story('PR36: the filter that I typed in a container is still there when I come back', async (s, page) => {
-  const status = page.locator('#control-status');
-  await s.when('open the container', () => go(page, 'Bills container'));
-  await s.then('the filter "all"', () => expect(status).toHaveValue('all'));
-  await s.when('type "paid" as the status', async () => { await status.click(); await status.press('ControlOrMeta+a'); await status.pressSequentially('paid', { delay: 200 }); await page.waitForTimeout(1500); });
-  await s.then('the filter "paid" and 4 bills', async () => { await expect(status).toHaveValue('paid'); await expect(rows(page)).toHaveCount(4); });
-  await picture(page, 'pr36-1');
+story('BACK: after a link, the filter that I typed is still there when I come back', async (s, page) => {
+  await openAndChoose(s, page);
+  await picture(page, 'issue12-1');
   await s.when('go to the inventory', () => go(page, 'Inventory'));
-  await s.when('come back to the container', () => go(page, 'Bills container'));
-  await picture(page, 'pr36-2');
-  await s.then('the filter "paid"', () => expect(status).toHaveValue('paid'));
+  await s.when('come back to the dashboard', () => go(page, 'Dashboard'));
+  await picture(page, 'issue12-2');
+  await s.then('the filter "paid" and the paid invoices', async () => { await expect(status(page)).toHaveValue('paid'); await expect(rows(page)).toHaveText(three('paid')); });
 });
 
-story('PR37: I can leave a form after I saved it, also if the form empties a box after the save', async (s, page) => {
-  await s.when('open the task', () => go(page, 'Task'));
-  await s.when('type "ask for Ann" as the note', () => box(page, ':task/note').pressSequentially('ask for Ann', { delay: 80 }));
-  await picture(page, 'pr37-1');
-  await s.when('click Save', async () => { await page.locator('[data-rad-action="save"]').first().click(); await page.waitForTimeout(1500); });
-  await s.then('an empty note, because the form empties it after a save', () => expect(box(page, ':task/note')).toHaveValue(''));
-  await s.when('click Inventory', () => go(page, 'Inventory'));
-  await picture(page, 'pr37-2');
-  await s.then('no "You have unsaved changes"', () => expect(page.locator('[data-rad-type="route-denied-modal"]')).toHaveCount(0));
+story('LINK: a new link to the dashboard sets the filter', async (s, page) => {
+  await openAndChoose(s, page);
+  await s.when('go to the inventory', () => go(page, 'Inventory'));
+  await s.when('open the dashboard through a link to the new invoices', () => go(page, 'Dashboard, link to new'));
+  await picture(page, 'issue12-3');
+  await s.then('the filter "new" and the new invoices', async () => { await expect(status(page)).toHaveValue('new'); await expect(rows(page)).toHaveText(three('new')); });
 });

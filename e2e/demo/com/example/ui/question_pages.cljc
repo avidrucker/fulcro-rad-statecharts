@@ -100,6 +100,46 @@
       (comp/get-ident BillReport {:com.fulcrologic.rad.report/id :bills}))
     (container/start-container! app BillContainer {})))
 
+;; Issue 12: a dashboard with a filtered report. The app opens it through a link, which can hold a status.
+(report/defsc-report LinkedReport [this props]
+  {ro/title            "Invoices"
+   ro/source-attribute :bill12/all
+   ro/row-pk           q/bill12-id
+   ro/columns          [q/bill12-name]
+   ro/column-headings  {:bill12/name "Invoice"}
+   ro/run-on-mount?    true
+   ro/controls         {:status {:type          :string
+                                 :local?        true
+                                 :label         "Status"
+                                 :default-value "all"
+                                 :onChange      (fn [this _] (control/run! this))}}})
+
+(def ui-linked-report (comp/factory LinkedReport))
+
+(container/defsc-container Dashboard [this {:keys [invoices]}]
+  {co/children {:invoices LinkedReport}}
+  (when invoices (ui-linked-report invoices)))
+
+(def ui-dashboard (comp/factory Dashboard))
+
+(defsc DashboardPage [this {:ui/keys [dashboard]}]
+  {:query         [{:ui/dashboard (comp/get-query Dashboard)}]
+   :ident         (fn [] [:component/id ::DashboardPage])
+   :initial-state {}}
+  (dom/div nil (when dashboard (ui-dashboard dashboard))))
+
+(defn show-dashboard!
+  "Goes to the dashboard. `route-params` are the values in the link, if there are any."
+  [this route-params]
+  (let [app (comp/any->app this)]
+    (scr/route-to! app `DashboardPage)
+    (swap! (::app/state-atom app)
+      (fn [s] (-> s
+                (assoc-in [:component/id ::DashboardPage :ui/dashboard] (comp/get-ident Dashboard {}))
+                (assoc-in (conj (comp/get-ident Dashboard {}) :invoices)
+                  (comp/get-ident LinkedReport {:com.fulcrologic.rad.report/id :invoices})))))
+    (container/start-container! app Dashboard {:route-params route-params})))
+
 ;; PR 37: the form empties the note after it was saved.
 (form/defsc-form TaskForm [this props]
   {fo/id           q/task-id

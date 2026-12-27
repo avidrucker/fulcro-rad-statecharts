@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  TICKET: issue-20
+  TICKET: issue-34
 
 jobs:
   browser:
@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { arm: tony-rad-parity, ref: 9ec570fdf8f04ee80a7d282d8f3872479fc12c6b }
-          - { arm: with-our-fixes,  ref: 9a609d07f80dc76a5148b85ac33725277299d2a3 }
+          - { arm: with-trial-fix,  ref: 468dc6b3ab08e3826fedff06041f3cd5c69ff36a }
     name: ${{ matrix.arm }}
     runs-on: ubuntu-24.04
     steps:

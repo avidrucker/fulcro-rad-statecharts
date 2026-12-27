@@ -9,7 +9,7 @@
    [com.example.ui.item-forms :refer [ItemForm]]
    [com.example.ui.inventory-report :refer [InventoryReport]]
    [com.example.ui.invoice-report :refer [InvoiceReport]]
-   [com.example.ui.question-pages :as question :refer [QuestionPage TaskForm]]
+   [com.example.ui.question-pages :as question :refer [DashboardPage QuestionPage TaskForm]]
    [com.fulcrologic.fulcro.application :as app]
    [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
    [com.fulcrologic.rad.ids :refer [new-uuid]]
@@ -62,6 +62,7 @@
 
         ;; Added for the question pictures, not part of Tony's demo.
         (scr/rstate {:route/target `QuestionPage})
+        (scr/rstate {:route/target `DashboardPage})
         (form/form-route-state {:route/target TaskForm
                                 :route/params #{:id}})
 
@@ -123,11 +124,9 @@
           (nav-button "Acct 101 Invoices"
             (fn [] (scr/route-to! this AccountInvoices {:account/id (new-uuid 101)})))
 
-          (nav-button "Cached report" (fn [] (question/show-cached! this)))
-          (nav-button "Open bills" (fn [] (question/show-paged! this "open")))
-          (nav-button "Paid bills" (fn [] (question/show-paged! this "paid")))
-          (nav-button "Bills container" (fn [] (question/show-container! this)))
-          (nav-button "Task" (fn [] (form/edit! this TaskForm "t1")))
+          (nav-button "Dashboard" (fn [] (question/show-dashboard! this {})))
+          (nav-button "Dashboard, link to late" (fn [] (question/show-dashboard! this {:status "late"})))
+          (nav-button "Dashboard, link to new" (fn [] (question/show-dashboard! this {:status "new"})))
 
           (when busy?
             (dom/span {:data-rad-type "busy-indicator"} "Loading...")))

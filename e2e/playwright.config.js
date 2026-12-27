@@ -12,6 +12,6 @@ module.exports = defineConfig({
     baseURL: 'http://localhost:3000',
     viewport: { width: 900, height: 640 }, deviceScaleFactor: 2,
     video: { mode: 'on', size: { width: 900, height: 640 } },
-    launchOptions: { slowMo: 60 },
+    launchOptions: { slowMo: 60, executablePath: process.env.CHROME || undefined },
   },
 });
