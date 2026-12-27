@@ -41,6 +41,12 @@
   [app state-kw]
   (contains? (routing-config app) state-kw))
 
+(defn await-idle!
+  "Waits until the current page has finished loading, so that the next navigation is processed before it returns.
+   Returns the app."
+  [app]
+  (await! app {:description "the page to finish loading" :session-id scr/session-id} (constantly true)))
+
 (defn await-form-editing!
   "Waits until the routed form for `ident` has loaded and its chart is in `:state/editing`, so a later load response
    cannot overwrite test edits. Routed forms run under generated session ids, found via
@@ -193,6 +199,7 @@
       (some? (hic/find-nth-by-text (h/hiccup-frame app) "Inventory Report" 0)) => true)
 
     ;; Navigate to Invoices report
+    (await-idle! app)
     (h/click-on-text! app "Invoices")
     (h/render-frame! app)
 
@@ -203,6 +210,7 @@
       (nil? (hic/find-nth-by-text (h/hiccup-frame app) "Inventory Report" 0)) => true)
 
     ;; Navigate to Account form via API
+    (await-idle! app)
     (scr/route-to! app AccountForm {:id (new-uuid 100)})
     (h/render-frame! app)
 
