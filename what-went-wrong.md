@@ -61,7 +61,7 @@ This file records facts. It has no rules. "Why" is Claude's reading of the cause
 - **True:** Tony has not confirmed any of it. "Clean" has two meanings here: "the save is done", and "the server has these values". They give opposite answers when the app changes a field after the save.
 - **Why:** PR 37 was built before we asked what "clean" should mean. Each round of research read only a part of the specs, and its result was stated too firmly.
 
-- **Later (Dec 27, issue 35):** Tony's `form-statechart.md` does give the order. Its table of the old form says for "saved": call the `:saved` trigger, run `on-saved`, mark the form pristine. Requirement 2 asks to preserve the old form's behaviors. PR 37 has that order for the trigger and the marking. We had read this spec twice and missed the table.
+- **Later (Dec 27, issue 35):** Tony's `form-statechart.md` does give the order. Its table of the old form says for "saved": call the `:saved` trigger, run `on-saved`, mark the form pristine. Requirement 2 asks to preserve the old form's behaviors. PR 37 has that order for the trigger and the marking. We had used this spec in issues 28 and 30 and missed the table.
 
 ### W-8: "bug"
 
