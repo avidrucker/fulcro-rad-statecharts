@@ -41,6 +41,23 @@
                                           :when (contains? #{nil "" "all" status} (:status query-params))]
                                       {:bill12/id (str status "-" n) :bill12/name (str status " invoice " n)}))})})
 
+;; Issue 8: a search. It finds the invoices whose name starts with the typed text.
+(defattr found-invoices :found/all :ref
+  {ao/target    :bill12/id
+   ::pc/output  [{:found/all [:bill12/id :bill12/name]}]
+   ::pc/resolve (fn [{:keys [query-params]} _]
+                  {:found/all (vec (for [status ["late" "paid" "pending"] n (range 1 3)
+                                         :let [title (str status " invoice " n)]
+                                         :when (.startsWith title (str (:starts-with query-params)))]
+                                     {:bill12/id (str status "-" n) :bill12/name title}))})})
+
+;; Issue 11: rows that come in chunks.
+(defattr chunked-invoices :chunk/all :ref
+  {ao/target    :bill12/id
+   ::pc/output  [{:chunk/all [:report/next-offset {:report/results [:bill12/id :bill12/name]}]}]
+   ::pc/resolve (fn [_ _] {:chunk/all {:report/next-offset 0
+                                       :report/results     (vec (for [n (range 1 4)] {:bill12/id (str "c" n) :bill12/name (str "invoice " n)}))}})})
+
 (defattr paged-bills :bill/paged :ref
   {ao/target    :bill/id
    ::pc/output  [{:bill/paged [:total {:results [:bill/id :bill/name]}]}]
@@ -55,4 +72,4 @@
 (defattr task-note :task/note :string {ao/identities #{:task/id} ao/schema :production})
 
 (def attributes [tick-id tick-time ticks bill-id bill-name all-bills paged-bills task-id task-name task-note
-                 bill12-id bill12-name all-bills12])
+                 bill12-id bill12-name all-bills12 found-invoices chunked-invoices])

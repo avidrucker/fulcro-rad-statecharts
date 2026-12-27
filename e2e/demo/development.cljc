@@ -30,6 +30,8 @@
          (d/transact connection
            {:tx-data
             [{:task/id "t1" :task/name "Call the bank"}
+             {:task/id "t2" :task/name "Call the bank" :task/note "ask for Ann"}
+             {:task/id "t3" :task/name "Call the bank"}
              {:part/number "1-23" :part/name "Bolt"}
              {:part/number "12-3" :part/name "Gear"}
              {:part/number "4-56" :part/name "Hinge"}

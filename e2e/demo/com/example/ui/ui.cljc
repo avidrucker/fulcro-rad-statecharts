@@ -9,7 +9,8 @@
    [com.example.ui.item-forms :refer [ItemForm]]
    [com.example.ui.inventory-report :refer [InventoryReport]]
    [com.example.ui.invoice-report :refer [InvoiceReport]]
-   [com.example.ui.question-pages :as question :refer [DashboardPage QuestionPage TaskForm]]
+   [com.example.ui.part-forms :as part-forms :refer [PartsPage]]
+   [com.example.ui.question-pages :as question :refer [ChunkedPage DashboardPage FollowUpForm NoteForm QuestionPage SearchReport TaskForm]]
    [com.fulcrologic.fulcro.application :as app]
    [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
    [com.fulcrologic.rad.ids :refer [new-uuid]]
@@ -63,6 +64,11 @@
         ;; Added for the question pictures, not part of Tony's demo.
         (scr/rstate {:route/target `QuestionPage})
         (scr/rstate {:route/target `DashboardPage})
+        (scr/rstate {:route/target `PartsPage})
+        (scr/rstate {:route/target `ChunkedPage})
+        (form/form-route-state {:route/target FollowUpForm :route/params #{:id}})
+        (form/form-route-state {:route/target NoteForm :route/params #{:id}})
+        (report/report-route-state {:route/target SearchReport})
         (form/form-route-state {:route/target TaskForm
                                 :route/params #{:id}})
 
@@ -127,6 +133,12 @@
           (nav-button "Dashboard" (fn [] (question/show-dashboard! this {})))
           (nav-button "Dashboard, link to late" (fn [] (question/show-dashboard! this {:status "late"})))
           (nav-button "Dashboard, link to new" (fn [] (question/show-dashboard! this {:status "new"})))
+
+          (nav-button "Parts" (fn [] (part-forms/show-parts! this "1-23" "12-3")))
+          (nav-button "Follow-up" (fn [] (form/edit! this FollowUpForm "t2")))
+          (nav-button "Note" (fn [] (form/edit! this NoteForm "t3")))
+          (nav-button "Search" (fn [] (scr/route-to! this SearchReport)))
+          (nav-button "Chunks" (fn [] (question/show-chunked! this)))
 
           (when busy?
             (dom/span {:data-rad-type "busy-indicator"} "Loading...")))

@@ -4,8 +4,10 @@
    #?(:clj  [com.fulcrologic.fulcro.dom-server :as dom]
       :cljs [com.fulcrologic.fulcro.dom :as dom])
    [com.example.model.question :as q]
+   [com.fulcrologic.fulcro.algorithms.form-state :as fs]
    [com.fulcrologic.fulcro.application :as app]
    [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
+   [com.fulcrologic.fulcro.dom.events :as evt]
    [com.fulcrologic.rad.control :as-alias rad.control]
    [com.fulcrologic.rad.form-options :as fo]
    [com.fulcrologic.rad.report-options :as ro]
@@ -16,6 +18,7 @@
    [com.fulcrologic.rad.statechart.form-options :as sfo]
    [com.fulcrologic.rad.statechart.report :as report]
    [com.fulcrologic.rad.statechart.report-options :as sro]
+   [com.fulcrologic.rad.statechart.incrementally-loaded-report :as ilr]
    [com.fulcrologic.rad.statechart.server-paginated-report :as spr]
    [com.fulcrologic.statecharts.integration.fulcro.operations :as fops]
    [com.fulcrologic.statecharts.integration.fulcro.routing :as scr]))
@@ -148,3 +151,69 @@
    fo/title        "Task"
    sfo/triggers    {:saved (fn [_env _data form-ident]
                              [(fops/apply-action assoc-in (conj form-ident :task/note) "")])}})
+
+;; PR 37, second picture: after a save, the app fills in a value that the server doesn't have.
+(form/defsc-form FollowUpForm [this props]
+  {fo/id           q/task-id
+   fo/attributes   [q/task-name q/task-note]
+   fo/route-prefix "follow-up"
+   fo/title        "Follow-up"
+   sfo/triggers    {:saved (fn [_env _data form-ident]
+                             [(fops/apply-action assoc-in (conj form-ident :task/note) "call again on Monday")])}}
+  (dom/div nil
+    (form/render-layout this props)
+    (dom/div nil "Unsaved changes: " (dom/b {:data-story "dirty"} (if (fs/dirty? props) "yes" "no")))))
+
+;; Issue 7: a form whose note uses the library's own `form/input-changed!`. The demo's text boxes don't use it.
+(form/defsc-form NoteForm [this {:task/keys [name note] :as props}]
+  {fo/id           q/task-id
+   fo/attributes   [q/task-name q/task-note]
+   fo/route-prefix "note"
+   fo/title        "Note"}
+  (let [env (form/rendering-env this)]
+    (dom/div nil
+      (dom/h2 nil (str name))
+      (dom/div nil "Note "
+        (dom/input {:id "note" :size 32 :value (or note "")
+                    :onChange (fn [e] (form/input-changed! env :task/note (evt/target-value e)))}))
+      (dom/button {:data-story "save" :onClick (fn [_] (form/save! env))} "Save")
+      (dom/div nil "Unsaved changes: " (dom/b {:data-story "dirty"} (if (fs/dirty? props) "yes" "no"))))))
+
+;; Issue 8: a report that searches again after each letter.
+(report/defsc-report SearchReport [this props]
+  {ro/title            "Search invoices"
+   ro/source-attribute :found/all
+   ro/row-pk           q/bill12-id
+   ro/columns          [q/bill12-name]
+   ro/column-headings  {:bill12/name "Invoice"}
+   ro/run-on-mount?    true
+   ro/controls         {:starts-with {:type          :string
+                                      :local?        true
+                                      :label         "Starts with"
+                                      :default-value ""
+                                      :onChange      (fn [this _] (control/run! this))}}})
+
+;; Issue 11: an incrementally loaded report, whose rows stay good for a minute.
+(report/defsc-report ChunkedReport [this props]
+  {ro/title              "Rows in chunks"
+   ro/source-attribute   :chunk/all
+   ro/row-pk             q/bill12-id
+   ro/columns            [q/bill12-name]
+   ro/column-headings    {:bill12/name "Invoice"}
+   ro/run-on-mount?      true
+   ro/load-cache-seconds 60
+   sro/statechart        ilr/incrementally-loaded-report-statechart})
+
+(def ui-chunked (comp/factory ChunkedReport))
+
+(defsc ChunkedPage [this {:ui/keys [chunked]}]
+  {:query         [{:ui/chunked (comp/get-query ChunkedReport)}]
+   :ident         (fn [] [:component/id ::ChunkedPage])
+   :initial-state {}}
+  (dom/div nil (when chunked (ui-chunked chunked))))
+
+(defn show-chunked! [this]
+  (let [app (comp/any->app this)]
+    (scr/route-to! app `ChunkedPage)
+    (swap! (::app/state-atom app) assoc-in [:component/id ::ChunkedPage :ui/chunked] (comp/get-ident ChunkedReport {}))
+    (ilr/start-incrementally-loaded-report! app ChunkedReport)))
