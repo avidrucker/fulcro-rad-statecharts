@@ -1,0 +1,19 @@
+{"fields": {"name": "account/name", "password": "password/hashed-value"},
+ "start": {"name": "Sally", "password": "old-pass"},
+ "stories": [
+  {"id": "message", "known": "works", "after_save": "show a message", "runs": [
+    [{"type": "name", "text": "Sally Ann"}, {"do": "save", "look": "saved"}, {"do": "save", "look": "saved again"}, {"do": "reload", "look": "reloaded"}],
+    [{"type": "name", "text": "Sally Ann"}, {"do": "save"}, {"do": "leave"}]]},
+  {"id": "not saved", "known": "unsaved", "after_save": "show a message", "runs": [
+    [{"type": "name", "text": "Sara", "look": "typed"}, {"do": "leave"}]]},
+  {"id": "tidy", "after_save": "tidy the name", "app_writes": {"name": "Sally Ann"}, "runs": [
+    [{"type": "name", "text": "  Sally Ann "}, {"do": "save", "look": "saved"}, {"do": "save", "look": "saved again"}, {"do": "reload", "look": "reloaded"}],
+    [{"type": "name", "text": "  Sally Ann "}, {"do": "save"}, {"do": "leave"}]]},
+  {"id": "password", "after_save": "empty the password box", "app_writes": {"password": ""}, "runs": [
+    [{"type": "password", "text": "new-pass"}, {"do": "save", "look": "saved"}, {"do": "save", "look": "saved again"}, {"do": "reload", "look": "reloaded"}],
+    [{"type": "password", "text": "new-pass"}, {"do": "save"}, {"do": "leave"}]]},
+  {"id": "password, said", "after_save": "empty the password box, and say so", "app_writes": {"password": ""}, "on_purpose": ["password"], "runs": [
+    [{"type": "password", "text": "new-pass"}, {"do": "save", "look": "saved"}, {"do": "save", "look": "saved again"}, {"do": "reload", "look": "reloaded"}],
+    [{"type": "password", "text": "new-pass"}, {"do": "save"}, {"do": "leave"}]]},
+  {"id": "both, said", "after_save": "empty the password box, say so, and tidy the name", "app_writes": {"name": "Sally Ann", "password": ""}, "on_purpose": ["password"], "runs": [
+    [{"type": "name", "text": "  Sally Ann "}, {"type": "password", "text": "new-pass"}, {"do": "save", "look": "saved"}]]}]}

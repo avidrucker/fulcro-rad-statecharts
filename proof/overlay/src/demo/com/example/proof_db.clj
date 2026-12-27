@@ -2,6 +2,7 @@
   "Added for the proof package: reads the demo's Datomic database directly, past the app and its API. `serve!` offers
    the same to the browser test, on a port of its own."
   (:require
+   [clojure.data.json :as json]
    [com.example.components.datomic :refer [datomic-connections]]
    [datomic.client.api :as d]
    [org.httpkit.server :as http]))
@@ -9,16 +10,25 @@
 (def sally #uuid "ffffffff-ffff-ffff-ffff-000000000901")
 (defn conn [] (:main datomic-connections))
 
-(defn stored-name [] (:account/name (d/pull (d/db (conn)) [:account/name] [:account/id sally])))
+(defn stored
+  "The value of `attribute`, such as \"account/name\"."
+  [attribute]
+  (let [k (keyword attribute)] (get (d/pull (d/db (conn)) [k] [:account/id sally]) k)))
 
 (defn reset-sally!
-  "Puts the customer Sally in the database, as she is at the start of the story."
-  []
-  (d/transact (conn) {:tx-data [{:account/id      sally :account/name          "Sally"    :account/email "sally901@example.com"
-                                 :account/active? true  :password/hashed-value "old-pass"}]})
-  (stored-name))
+  "Puts the customer Sally in the database. `start` is a map from attribute to value."
+  [start]
+  (d/transact (conn) {:tx-data [(into {:account/id sally :account/email "sally901@example.com" :account/active? true}
+                                  (map (fn [[k v]] [(keyword k) v])) start)]})
+  true)
 
-(defn serve! [port]
-  (http/run-server (fn [{:keys [uri]}] {:status 200 :body (pr-str (case uri "/reset" (reset-sally!) "/name" (stored-name)
-                                                                    "/dir" (System/getProperty "user.dir")))})
+(defn serve!
+  "A POST to /reset, /stored or /dir, with JSON in and out. For the browser test only."
+  [port]
+  (http/run-server
+    (fn [{:keys [uri body]}]
+      (let [in (some-> body slurp not-empty json/read-str)]
+        {:status 200
+         :body   (json/write-str
+                   (case uri "/reset" (reset-sally! in) "/stored" (stored in) "/dir" (System/getProperty "user.dir")))}))
     {:port port :ip "127.0.0.1"}))

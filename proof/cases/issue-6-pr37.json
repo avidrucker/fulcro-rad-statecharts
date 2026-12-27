@@ -1,0 +1,87 @@
+{
+ "case": "Issue 6, with PR 37",
+ "version": "pr37",
+ "question": "May the form say \"no unsaved changes\" while the screen shows something that is not stored?",
+ "problem": {
+  "steps": "The user changes a customer and clicks Save. After the save, the app's own code changes a field: it tidies the name, or it empties the password box.",
+  "happens": "With Tony's code today: the form says \"unsaved changes\" right after the save, also for the emptied password box. With PR 37: the form says \"no unsaved changes\", also for the tidied name, which was never stored.",
+  "expected": "A tidied name that is not stored counts as unsaved. An emptied password box does not, if the app says that it is no change."
+ },
+ "axes": {
+  "problem": {
+   "a": [
+    "🎯"
+   ],
+   "why": "See above"
+  },
+  "job": {
+   "a": [
+    "📚"
+   ],
+   "why": "The library decides what \"unsaved\" means. Which value to keep is the app's choice",
+   "avi": null
+  },
+  "settles": {
+   "a": [
+    "🧠"
+   ],
+   "why": "\"No unsaved changes\" tells the user that what they see is stored",
+   "avi": null,
+   "interim": [
+    "🧠"
+   ]
+  },
+  "can": {
+   "a": [
+    "💪"
+   ],
+   "why": "The app can call Fulcro's own fs/entity->pristine* in its trigger to say that a change is no change"
+  },
+  "where": {
+   "a": [
+    "🖥️"
+   ],
+   "why": "The word \"unsaved\" exists only in the browser"
+  },
+  "who": {
+   "a": [
+    "🚪"
+   ],
+   "why": "No option for it, only the call named above"
+  },
+  "when": {
+   "a": [
+    "⏩"
+   ],
+   "why": "In the :saved trigger"
+  },
+  "bad": {
+   "a": [
+    "🔴"
+   ],
+   "why": "A change is lost without a warning"
+  },
+  "solution": {
+   "a": [
+    "🔧"
+   ],
+   "why": "PR 37"
+  },
+  "spec": {
+   "a": [
+    "📜"
+   ],
+   "why": "Requirement 2: keep how the old form tracks unsaved changes. PR 37 gives the same results as the old form",
+   "quote": {
+    "file": "docs/ai/specs/form-statechart.md",
+    "text": "Preserve all existing form behaviors: load, create, edit, save, undo, cancel, route guarding, subform add/delete, dirty tracking"
+   }
+  },
+  "original": {
+   "a": [
+    "🟰"
+   ],
+   "why": "Same results as fulcro-rad 1.6.24 on the real server (issue 6)"
+  }
+ }
+}

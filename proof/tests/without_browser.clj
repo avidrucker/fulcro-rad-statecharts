@@ -1,12 +1,14 @@
 (ns without-browser
-  "The story without a browser. Usage: without_browser.clj <fake|real> <output file>.
+  "The stories in stories.json, without a browser. Usage: without_browser.clj <fake|real> <output file>.
    `fake`: a server made of a map, which answers at once (a fast unit test). `real`: the demo's own web server over HTTP,
    with its Datomic database. Everything else is the same: forms, charts, routing, and what is recorded."
   (:require
+   [clojure.data.json :as json]
+   [clojure.java.io :as io]
    [clojure.string :as str]
    [com.example.proof-db :as db]
    [com.example.test-server :refer [*test-port* with-test-system]]
-   [com.example.ui.proof-forms :refer [MessageForm TidyForm]]
+   [com.example.ui.proof-forms :refer [after-save chosen CustomerForm]]
    [com.fulcrologic.fulcro.algorithms.form-state :as fs]
    [com.fulcrologic.fulcro.algorithms.normalized-state :as fns]
    [com.fulcrologic.fulcro.algorithms.tx-processing :as txn]
@@ -35,25 +37,29 @@
     (scr/routing-regions
       (scr/routes {:id :state/root :routing/root ::Routes}
         (scr/rstate {:route/target ::Home})
-        (form/form-route-state {:route/target TidyForm})
-        (form/form-route-state {:route/target MessageForm})))))
+        (form/form-route-state {:route/target CustomerForm})))))
 
+;; ----- The stories, as data -----
+(def stories (json/read-str (slurp (io/file (.getParentFile (.getParentFile (io/file *file*))) "stories.json"))))
+(def attribute (get stories "fields"))
+(def field-names (keys attribute))
+(def start (into {} (map (fn [[f v]] [(attribute f) v])) (get stories "start")))
 (def ident [:account/id db/sally])
 
-;; ----- The fake server: a name, and answers to exactly the two kinds of request that the story sends -----
-(def fake-name (atom nil))
+;; ----- The fake server: a map, and answers to exactly the two kinds of request that the stories send -----
+(def fake-db (atom nil))
 (defn fake-remote []
   {:transmit!
    (fn [_ {::txn/keys [ast result-handler]}]
-     (let [answer (fn [{:keys [type key params dispatch-key]}]
-                    (cond
-                      (= type :call) (do (assert (str/ends-with? (name dispatch-key) "save-form") dispatch-key)
-                                         ;; A save without changes stores nothing, as on the real server.
-                                       (when-let [change (get-in params [::rad-form/delta ident :account/name])]
-                                         (reset! fake-name (:after change)))
-                                       [dispatch-key {:account/id db/sally :account/name @fake-name}])
-                      (= key ident) [key {:account/id db/sally :account/name @fake-name}]
-                      :else (throw (ex-info "The story sends nothing else" {:key key}))))]
+     (let [customer #(assoc @fake-db :account/id db/sally)
+           answer   (fn [{:keys [type key params dispatch-key]}]
+                      (cond
+                        (= type :call) (do (assert (str/ends-with? (name dispatch-key) "save-form") dispatch-key)
+                                         ;; Stores what changed. A save without changes stores nothing, as on the real server.
+                                         (swap! fake-db merge (update-vals (get-in params [::rad-form/delta ident]) :after))
+                                         [dispatch-key (customer)])
+                        (= key ident) [key (customer)]
+                        :else (throw (ex-info "The stories send nothing else" {:key key}))))]
        (result-handler {:status-code 200                                                                     :transaction (eql/ast->query ast)
                         :body        (into {} (map answer) (if (= :root (:type ast)) (:children ast) [ast]))})))})
 
@@ -83,38 +89,40 @@
     (scr/route-to! app (comp/class->registry-key Form) {:id db/sally})
     (settle! app)))
 
-(defn run-story [kind]
-  (let [stored  (if (= kind "fake") #(deref fake-name) db/stored-name)
-        reset   (if (= kind "fake") #(reset! fake-name "Sally") db/reset-sally!)
-        rows    (atom [])
-        props   (fn [app Form] (fns/ui->props (app/current-state app) Form ident))
-        look    (fn [arm step app Form]
-                  (swap! rows conj [arm step (:account/name (props app Form)) (if (fs/dirty? (props app Form)) "yes" "no") (stored)]))
-        send!   (fn [app event data] (scf/send! app (form/resolve-form-session-id app ident) event data) (settle! app))
-        type!   (fn [app Form v] (send! app :event/attribute-changed {::attr/qualified-key :account/name                   :form-ident ident :value v
-                                                                      :form-key            (comp/class->registry-key Form)}))
-        save!   (fn [app] (send! app :event/save {}))
-        leave   (fn [arm app] (scr/route-to! app ::Home {}) (settle! app)
-                  (swap! rows conj [arm "leave" (if (scr/route-denied? app) "refused" "allowed")]))]
-    (doseq [[arm Form typed] [["message" MessageForm "Sally Ann"] ["tidy" TidyForm "  Sally Ann "]]]
+(defn run-stories
+  "Runs every story. A row is [story, step, field, on the screen, unsaved?, stored], or [story, \"leave\", result]."
+  [kind]
+  (let [stored #(if (= kind "fake") (get @fake-db (keyword %)) (db/stored %))
+        reset  #(if (= kind "fake") (reset! fake-db (update-keys start keyword)) (db/reset-sally! start))
+        props  (fn [app] (fns/ui->props (app/current-state app) CustomerForm ident))
+        send!  (fn [app event data] (scf/send! app (form/resolve-form-session-id app ident) event data) (settle! app))
+        rows   (atom [])]
+    (doseq [{:strs [id after_save runs]} (get stories "stories"), steps runs]
+      (assert (contains? after-save after_save) after_save)
+      (reset! chosen after_save)
       (reset)
-      (let [app (open kind Form)]
-        (look arm "opened" app Form)
-        (type! app Form typed) (save! app) (look arm "saved" app Form)
-        (save! app) (look arm "saved again" app Form)
-        (look arm "reloaded" (open kind Form) Form))
-      (reset)
-      (let [app (open kind Form)] (type! app Form typed) (save! app) (leave arm app)))
-    ;; Known to be unsaved, on every version: the user types and does not click Save.
-    (reset)
-    (let [app (open kind TidyForm)]
-      (type! app TidyForm "Sara") (look "not saved" "typed" app TidyForm) (leave "not saved" app))
+      (reduce
+        (fn [app {what "do" field "type" :strs [text look]}]
+          (let [app (cond
+                      field (send! app :event/attribute-changed {::attr/qualified-key (keyword (attribute field))             :form-ident ident
+                                                                 :value               text
+                                                                 :form-key            (comp/class->registry-key CustomerForm)})
+                      (= what "save") (send! app :event/save {})
+                      (= what "reload") (open kind CustomerForm)
+                      (= what "leave") (do (scr/route-to! app ::Home {}) (settle! app)
+                                         (swap! rows conj [id "leave" (if (scr/route-denied? app) "refused" "allowed")])
+                                         app))]
+            (when look
+              (doseq [f field-names]
+                (swap! rows conj [id look f (get (props app) (keyword (attribute f))) (if (fs/dirty? (props app)) "yes" "no")
+                                  (stored (attribute f))])))
+            app))
+        (open kind CustomerForm) steps))
     @rows))
 
-(let [[kind out] *command-line-args*]
-  (log/set-min-level! :error)
-  (spit out (str/join (map #(str (pr-str %) "\n")
-                        (if (= kind "fake") (run-story kind)
-                          (let [r (atom nil)] ((with-test-system) #(reset! r (run-story kind))) @r)))))
-  (print (slurp out)) (flush)
+(let [[kind out] *command-line-args*
+      rows       (do (log/set-min-level! :error)
+                   (if (= kind "fake") (run-stories kind)
+                     (let [r (atom nil)] ((with-test-system) #(reset! r (run-stories kind))) @r)))]
+  (spit out (str/join (map #(str (json/write-str %) "\n") rows)))
   (shutdown-agents) (System/exit 0))
