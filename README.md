@@ -2,7 +2,7 @@
 
 Notes on all 16 issues and all 22 PRs of `fulcrologic/fulcro-rad-statecharts`, one file each in `issues/` and `pulls/` (PRs 31 to 37 share one file). Written in our own words from the public pages, with short quotes. The pages themselves are the source.
 
-**Not read:** four of the eight comments on PR 15 (about tests); the closing comments on PRs 19 and 21; the end of one comment on PR 22; the folded, resolved threads on PR 23.
+**Read in full:** on Dec 27 the parts that were missing at first (PRs 15, 19, 21, 22 and the folded threads on PR 23) were read too. **Not opened:** the message bodies and code of the commits listed on the PR pages.
 
 ## What matters for our work
 
