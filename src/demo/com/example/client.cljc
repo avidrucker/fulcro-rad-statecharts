@@ -43,7 +43,10 @@
                             #?@(:clj [:http-driver (hd/make-http-kit-driver)])
                             :request-middleware (secured-request-middleware {:csrf-token token})})}}
          spa #?(:cljs (rad-app/fulcro-rad-app options)
-                :clj   (h/build-test-app (merge options {:root-class Root})))]
+                :clj   (-> (h/build-test-app (merge options {:root-class Root}))
+                         ;; `build-test-app` ignores this option. Without it, a refused save counts as a success.
+                         (assoc-in [::app/algorithms :com.fulcrologic.fulcro.algorithm/remote-error?]
+                           rad-app/default-remote-error?)))]
      (reset! SPA spa)
      #?(:clj  (repl-tool/install! spa)
         :cljs (do
