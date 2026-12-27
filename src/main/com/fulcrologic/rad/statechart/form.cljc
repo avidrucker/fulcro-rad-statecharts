@@ -1130,10 +1130,20 @@
           :ok-event    :event/saved
           :error-event :event/save-failed})])))
 
+(defn- mark-saved-pristine*
+  "Marks the form at `form-ident` as pristine with the values it had in `saved-state-map`, which are the values that the
+   server stored. Later changes to a field stay unsaved changes. A form whose pristine state was changed after
+   `saved-state-map` (by the app's own `:saved` trigger) is left alone."
+  [state-map saved-state-map form-ident]
+  (let [before (::fs/forms-by-ident saved-state-map)
+        clean  (::fs/forms-by-ident (fs/entity->pristine* saved-state-map form-ident))]
+    (update state-map ::fs/forms-by-ident
+      (fn [now]
+        (reduce-kv (fn [m k config] (if (= (get now k) (get before k)) (assoc m k config) m)) now clean)))))
+
 (defn on-saved-expr
-  "Expression that runs after a successful save. Marks form as pristine,
-   rewrites the URL for create saves, invokes any saved triggers, and
-   executes on-saved transactions."
+  "Expression that runs after a successful save. Rewrites the URL for create saves, invokes any saved triggers, marks
+   the values that were saved as pristine, and executes on-saved transactions."
   [env data _event-name _event-data]
   (let [route-update (created-form-route-update data)
         form-ident   (or (:current-ident route-update) (actor-ident data))
@@ -1142,7 +1152,7 @@
         {{:keys [saved]} sfo/triggers} (some-> FormClass rc/component-options)
         {:keys [on-saved]} options
         app          (:fulcro/app env)
-        base-ops     (mark-pristine-ops form-ident)
+        pristine-ops [(fops/apply-action mark-saved-pristine* (:fulcro/state-map data) form-ident)]
         route-ops    (when route-update
                        (let [{:keys [route-target original-ident current-ident session-id]} route-update]
                          [(ops/assign :com.fulcrologic.rad.form/create? false)
@@ -1167,7 +1177,7 @@
                              txn     (eql/ast->query new-ast)]
                          (log/debug "Running on-saved tx:" txn)
                          (rc/transact! app txn)))]
-    (into base-ops (concat (or route-ops []) (or saved-ops [])))))
+    (into [] (concat route-ops saved-ops pristine-ops))))
 
 (defn on-save-failed-expr
   "Expression that handles save failure. Stores the `::form/errors` from the save mutation's return value in the
