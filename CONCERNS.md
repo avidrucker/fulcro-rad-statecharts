@@ -41,3 +41,13 @@ Agreement between the original RAD and the statecharts library is evidence. It i
 - **Tony's spec:** says nothing about the test client
 - **Test and fix:** issue 38 ("The demo's test client counts a refused save as a success"), branch `fix/demo-client-refused-saves`
 - **Status:** open, not sent to Tony
+
+## C-5: Starting a paged or an incrementally loaded report logs an error on the JVM
+
+- **Logged:** 2026-12-27, seen on `rad-parity` 9ec570f
+- **What happens:** `server_paginated_report.cljc` and `incrementally_loaded_report.cljc` give `data-model` a function with 2 arguments. The statecharts library calls it with 4, logs an `ArityException`, and goes on without the starting values. `report.cljc` and `form.cljc` use 4.
+- **Who it affects:** seen for paged reports, in tests on the JVM. The incrementally loaded one is from reading the code. In a browser, ClojureScript ignores extra arguments, so nothing was seen there.
+- **Does it change a result?** Not in the stories of issue 46: the JVM and Chrome show the same rows.
+- **Tony's spec:** rp-19a says to always use 4 arguments or `& _` for such functions
+- **Research:** no ticket yet
+- **Status:** open, not sent to Tony
