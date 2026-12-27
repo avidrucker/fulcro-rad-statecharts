@@ -183,14 +183,16 @@
 
 (defn initialize-params-expr
   "Expression: Initialize report parameters from route params, control defaults, and state.
-   Called on entry to :state/initializing."
-  [env data _event-name event-data]
+   Called on entry to :state/initializing, and again on `:event/resume` and `:event/set-ui-parameters`. The route params
+   that the report was started with only count on that first call, when there is no event. After that, only the `:params`
+   of the event count."
+  [env data event-name event-data]
   (let [state-map              (:fulcro/state-map data)
         app                    (:fulcro/app env)
         report-ident           (actor-ident data :actor/report)
         Report                 (report-class data)
         path                   (conj report-ident :ui/parameters)
-        params                 (or (:params event-data) (:params data))
+        params                 (if event-name (:params event-data) (:params data))
         externally-controlled? (or (:com.fulcrologic.rad.report/externally-controlled? event-data)
                                  (:com.fulcrologic.rad.report/externally-controlled? data))
         controls               (comp/component-options Report :com.fulcrologic.rad.control/controls)

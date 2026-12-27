@@ -143,9 +143,9 @@
   [env data _event-name event-data]
   (let [app            (:fulcro/app env)
         ContainerClass (container-class data)
-        route-params   (or (:route-params event-data) (:route-params data))
+        route-params   (:route-params event-data)
         controls       (control/component-controls ContainerClass)]
-    (broadcast-children! env data :event/resume {:route-params route-params})
+    (broadcast-children! env data :event/resume {:route-params route-params :params route-params})
     (reduce-kv
       (fn [ops control-key {:keys [default-value]}]
         (let [v (cond
