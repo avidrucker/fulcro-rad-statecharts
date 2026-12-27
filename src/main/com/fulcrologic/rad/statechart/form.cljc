@@ -54,6 +54,7 @@
    [com.fulcrologic.rad.picker-options :as po]
    [com.fulcrologic.rad.statechart.control :as control]
    [com.fulcrologic.rad.statechart.form-options :as sfo]
+   [com.fulcrologic.rad.statechart.save-status :as save-status]
    [com.fulcrologic.rad.statechart.session :as sc.session]
    [com.fulcrologic.statecharts :as sc]
    [com.fulcrologic.statecharts.chart :refer [statechart]]
@@ -877,6 +878,7 @@
         initialized-keys (all-keys initial-state)
         optional-keys    (optional-fields FormClass)]
     [(fops/apply-action merge/merge-component FormClass entity-to-merge)
+     (fops/apply-action save-status/created* form-ident)
      (fops/apply-action mark-fields-complete* {:entity-ident form-ident
                                                :target-keys  (set/union initialized-keys optional-keys)})]))
 
@@ -1008,7 +1010,8 @@
     (log/debug "Loaded. Marking the form complete.")
     (into
       (into (clear-server-errors-ops)
-        [(fops/apply-action fs/add-form-config* FormClass form-ident {:destructive? true})])
+        [(fops/apply-action fs/add-form-config* FormClass form-ident {:destructive? true})
+         (fops/apply-action save-status/loaded* form-ident)])
       (concat
         (mark-complete-ops form-ident)
         (build-autocreate-ops FormClass form-ident state-map)
@@ -1059,7 +1062,8 @@
         path          (when (and form-ident qualified-key)
                         (conj form-ident qualified-key))
         base-ops      (into (clear-server-errors-ops)
-                        [(fops/apply-action fs/mark-complete* form-ident qualified-key)])
+                        [(fops/apply-action fs/mark-complete* form-ident qualified-key)
+                         (fops/apply-action save-status/edit-taken* (actor-ident data) path)])
         value-ops     (cond
                         (and path (nil? value))
                         [(fops/apply-action update-in form-ident dissoc qualified-key)]
@@ -1091,7 +1095,25 @@
         {{:keys [on-blur]} sfo/triggers} form-options
         on-blur-ops  (when on-blur
                        (on-blur env data form-ident qualified-key value))]
-    (or on-blur-ops nil)))
+    (into [(fops/apply-action save-status/blurred* (actor-ident data) (conj form-ident qualified-key) value)]
+      on-blur-ops)))
+
+(defn edit-in-save-expr
+  "PROTOTYPE: writes down that the user typed something during a save. The form's data does not get it now."
+  [_env data _event-name event-data]
+  [(fops/apply-action save-status/edit-in-save* (actor-ident data) event-data)])
+
+(defn blur-in-save-expr
+  "PROTOTYPE: like `blur-expr`, without the trigger, which does not run during a save today either."
+  [_env data _event-name {::attr/keys [qualified-key] :keys [form-ident value]}]
+  [(fops/apply-action save-status/blurred* (actor-ident data) (conj form-ident qualified-key) value)])
+
+(defn take-held-edits-expr
+  "PROTOTYPE: after a save, takes in the edits that had to wait for its end."
+  [env data event-name _event-data]
+  (into [(fops/apply-action save-status/save-over* (actor-ident data))]
+    (mapcat #(attribute-changed-expr env data event-name %))
+    (save-status/held-events (:fulcro/state-map data) (actor-ident data))))
 
 (defn mark-all-complete-expr
   "Expression for marking all form fields as complete for validation."
@@ -1124,7 +1146,7 @@
                             {::form/delta     delta
                              ::form/master-pk master-pk
                              ::form/id        (second form-ident)})]
-    (into (clear-server-errors-ops)
+    (into (conj (clear-server-errors-ops) (fops/apply-action save-status/sent* form-ident))
       [(fops/invoke-remote [(list save-mutation params)]
          {:returning   :actor/form
           :ok-event    :event/saved
@@ -1142,7 +1164,8 @@
         {{:keys [saved]} sfo/triggers} (some-> FormClass rc/component-options)
         {:keys [on-saved]} options
         app          (:fulcro/app env)
-        base-ops     (mark-pristine-ops form-ident)
+        base-ops     (into [(fops/apply-action save-status/saved* form-ident (scf/mutation-result data))]
+                       (mark-pristine-ops form-ident))
         route-ops    (when route-update
                        (let [{:keys [route-target original-ident current-ident session-id]} route-update]
                          [(ops/assign :com.fulcrologic.rad.form/create? false)
@@ -1185,8 +1208,8 @@
         errors       (some-> (scf/mutation-result data) :com.fulcrologic.rad.form/errors)
         {:keys [on-save-failed]} options
         app          (:fulcro/app env)
-        base-ops     (when (seq errors)
-                       [(fops/assoc-alias :server-errors errors)])
+        base-ops     (cond-> [(fops/apply-action save-status/failed* form-ident (boolean (seq errors)))]
+                       (seq errors) (conj (fops/assoc-alias :server-errors errors)))
         trigger-ops  (when (fn? save-failed)
                        (save-failed env data form-ident))
         _            (when (and app (seq on-save-failed))
@@ -1363,7 +1386,8 @@
 
       (state {:id :state/editing}
         (on-entry {}
-          (script {:expr load-picker-options-expr}))
+          (script {:expr load-picker-options-expr})
+          (script {:expr take-held-edits-expr}))
         (on :event/reload :state/loading
           (script {:expr start-load-expr}))
         (handle :event/mark-complete mark-all-complete-expr)
@@ -1382,6 +1406,8 @@
         (handle :event/clear-route-denied clear-route-denied-expr))
 
       (state {:id :state/saving}
+        (handle :event/attribute-changed edit-in-save-expr)
+        (handle :event/blur blur-in-save-expr)
         (on :event/saved :state/editing
           (script {:expr on-saved-expr}))
         (on :event/save-failed :state/editing

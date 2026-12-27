@@ -8,6 +8,7 @@
    [com.example.ui.invoice-forms :refer [InvoiceForm AccountInvoices]]
    [com.example.ui.item-forms :refer [ItemForm]]
    [com.example.ui.inventory-report :refer [InventoryReport]]
+   [com.example.ui.two-lights :refer [LightsForm]]
    [com.example.ui.invoice-report :refer [InvoiceReport]]
    [com.fulcrologic.fulcro.application :as app]
    [com.fulcrologic.fulcro.components :as comp :refer [defsc]]
@@ -66,6 +67,8 @@
                                     :route/params #{:account/id}})
 
         ;; Forms
+        (form/form-route-state {:route/target LightsForm
+                                :route/params #{:id}})
         (form/form-route-state {:route/target AccountForm
                                 :route/params #{:id}})
         (form/form-route-state {:route/target ItemForm
@@ -103,6 +106,10 @@
 
           (nav-button "New Account"
             (fn [] (form/create! this AccountForm)))
+
+          ;; Prototype, issue 50
+          (nav-button "Two lights"
+            (fn [] (form/edit! this LightsForm (new-uuid 100))))
 
           (nav-button "Inventory"
             (fn [] (scr/route-to! this InventoryReport)))

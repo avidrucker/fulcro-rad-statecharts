@@ -25,6 +25,8 @@ add('''(form/edit! this CustomerForm (new-uuid 901))))\n''', '''          (dom/s
                       :onChange   (fn [e] (swap! proof-reports/chosen assoc :link (evt/target-value e)))})
           (nav-button "Open" (fn [] (proof-reports/open! this (:screen @proof-reports/chosen) (:link @proof-reports/chosen))))
 ''')
+# The two-lights prototype (issue 50) opens the customer that the database reader looks at.
+s = s.replace('LightsForm (new-uuid 100)', 'LightsForm (new-uuid 901)')
 open(p, 'w').write(s)
 p = os.path.join(d, 'src/demo/com/example/model.cljc'); s = open(p).read()
 add('   [com.example.model.line-item :as line-item]\n', '   [com.example.model.proof :as proof]\n')
