@@ -8,7 +8,7 @@ def spoiled(way, change):
 def look(story, screen, unsaved, stored, field='password'): return f.words([[story, 'x', field, screen, unsaved, stored]])[story, 'x']['word']
 def errors(change):
     k = copy.deepcopy(CASE); change(k); return c.check(k, TONY)[1]
-def row(light, strict=False, q='Q'): return {'q': q, 'a': 'A', 'strict': strict, 'strict_why': 'W', 'light': light, 'note': ''}
+def row(light, strict=False, q='Q'): return {'q': q, 'a': 'A', 'strict': strict, 'strict_why': 'W', 'light': light, 'note': '', 'sure': 5, 'doubt': ''}
 class Facts(unittest.TestCase):
     def test_owner(self):
         self.assertEqual(['user', 'app', 'server', None, None], [f.owner(S['tidy'], 'name', v) for v in ('  Sally Ann ', 'Sally Ann', 'Sally', 'Sal', None)])
@@ -42,9 +42,18 @@ class Sheet(unittest.TestCase):
     def test_a_quote_is_needed(self): self.assertEqual(1, len(errors(lambda k: k['axes']['spec'].pop('quote'))))
     def test_avis_answer(self):
         x = {'id': 'job', 'avi': True, 'green': ['📚'], 'red': ['🧩']}
-        self.assertEqual(['open', 'open', 'green', 'red', 'skip', 'open'], [c.light(x, g) for g in [{'a': ['📚']}, {'a': ['📚'], 'interim': ['📚']}, {'a': ['📚'], 'avi': ['📚']}, {'a': ['📚'], 'avi': ['🧩']}, {'a': ['➖']}, {'a': ['🚧']}]])
+        self.assertEqual(['open', 'open', 'green', 'red', 'skip', 'open'], [c.light(x, {'confidence': 5, **g}) for g in [{'a': ['📚']}, {'a': ['📚'], 'interim': ['📚']}, {'a': ['📚'], 'avi': ['📚']}, {'a': ['📚'], 'avi': ['🧩']}, {'a': ['➖']}, {'a': ['🚧']}]])
+    def test_confidence_must_be_1_to_5(self):
+        for n in (0, 6, None, '5', 4.5, True):
+            with self.subTest(n): self.assertEqual(1, len(errors(lambda k: k['axes']['solution'].update(confidence=n))))
+    def test_a_doubt_must_be_named(self): self.assertEqual(1, len(errors(lambda k: k['axes']['spec'].pop('doubt'))))
+    def test_an_unsure_answer_is_open_whatever_it_says(self):
+        x = {'id': 'spec', 'green': ['📜'], 'red': ['🙅']}
+        for a, sure in (('📜', 'green'), ('🙅', 'red')): self.assertEqual(['open', 'open', sure, sure, sure], [c.light(x, {'a': [a], 'confidence': n}, 3) for n in (1, 2, 3, 4, 5)])
+    def test_avis_decision_counts_whatever_the_confidence(self):
+        self.assertEqual('green', c.light({'id': 'job', 'avi': True, 'green': ['📚'], 'red': []}, {'a': ['📚'], 'avi': ['📚'], 'confidence': 1}, 3))
 class Score(unittest.TestCase):
-    def of(self, g, r, o, strict=None, bad=[]): return c.score([row('green')] * g + [row('red')] * r + [row('open')] * o + ([row(strict, True)] if strict else []), bad, {'clear': 80, 'fail': 50})[:2]
+    def of(self, g, r, o, strict=None, bad=[]): return c.score([row('green')] * g + [row('red')] * r + [row('open')] * o + ([row(strict, True)] if strict else []), bad, {'clear': 80, 'fail': 50, 'sure': 3})[:2]
     def test_results(self):
         for want, args in [(('clear', 100), (5, 0, 0)), (('clear', 80), (4, 1, 0)), (('human', 75), (3, 1, 0)), (('human', 50), (1, 1, 0)), (('fail', 33), (1, 2, 0)), (('human', 50), (2, 0, 2)), (('human', 0), (0, 0, 3))]:
             with self.subTest(args): self.assertEqual(want, self.of(*args))
@@ -52,5 +61,5 @@ class Score(unittest.TestCase):
         self.assertEqual(('fail', 95), self.of(19, 0, 0, 'red')); self.assertEqual(('clear', 95), self.of(19, 1, 0))
     def test_an_open_strict_item_is_never_clear(self): self.assertEqual(('human', 95), self.of(19, 0, 0, 'open'))
     def test_an_untrusted_setup_fails(self): self.assertEqual(('fail', 100), self.of(9, 0, 0, None, ['x']))
-    def test_what_does_not_apply_is_not_counted(self): self.assertEqual(('clear', 100), c.score([row('green'), row('skip'), row('info')], [], {'clear': 80, 'fail': 50})[:2])
+    def test_what_does_not_apply_is_not_counted(self): self.assertEqual(('clear', 100), c.score([row('green'), row('skip'), row('info')], [], {'clear': 80, 'fail': 50, 'sure': 3})[:2])
 if __name__ == '__main__': unittest.main()

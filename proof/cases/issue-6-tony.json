@@ -12,14 +12,18 @@
    "a": [
     "🎯"
    ],
-   "why": "See above"
+   "why": "See above",
+   "confidence": 4,
+   "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
   },
   "job": {
    "a": [
     "📚"
    ],
    "why": "The library decides what \"unsaved\" means. Which value to keep is the app's choice",
-   "avi": null
+   "avi": null,
+   "confidence": 3,
+   "doubt": "It is an opinion about how the work is divided"
   },
   "settles": {
    "a": [
@@ -29,43 +33,54 @@
    "avi": null,
    "interim": [
     "🧠"
-   ]
+   ],
+   "confidence": 3,
+   "doubt": "The argument sounds right, but Avi is not sure"
   },
   "can": {
    "a": [
     "💪"
    ],
-   "why": "The app can call Fulcro's own fs/entity->pristine* in its trigger to say that a change is no change"
+   "why": "The app can call Fulcro's own fs/entity->pristine* in its trigger to say that a change is no change",
+   "confidence": 5
   },
   "where": {
    "a": [
     "🖥️"
    ],
-   "why": "The word \"unsaved\" exists only in the browser"
+   "why": "The word \"unsaved\" exists only in the browser",
+   "confidence": 4,
+   "doubt": "Only the form was looked at, not every place in the library that uses the word"
   },
   "who": {
    "a": [
     "🚪"
    ],
-   "why": "No option for it, only the call named above"
+   "why": "No option for it, only the call named above",
+   "confidence": 4,
+   "doubt": "Taken from a text search for \"pristine\" and \"dirty\" in the option files, not from the documentation"
   },
   "when": {
    "a": [
     "⏩"
    ],
-   "why": "In the :saved trigger"
+   "why": "In the :saved trigger",
+   "confidence": 5
   },
   "bad": {
    "a": [
     "🔴"
    ],
-   "why": "A change is lost without a warning"
+   "why": "A change is lost without a warning",
+   "confidence": 4,
+   "doubt": "It depends on what the app changes"
   },
   "solution": {
    "a": [
     "🔧"
    ],
-   "why": "Nothing changes in the library. The app adds one call"
+   "why": "Nothing changes in the library. The app adds one call",
+   "confidence": 5
   },
   "spec": {
    "a": [
@@ -75,13 +90,16 @@
    "quote": {
     "file": "docs/ai/specs/form-statechart.md",
     "text": "Preserve all existing form behaviors: load, create, edit, save, undo, cancel, route guarding, subform add/delete, dirty tracking"
-   }
+   },
+   "confidence": 3,
+   "doubt": "The rule names dirty tracking, but not this case. Tony's own code does it the other way, and he has not said why"
   },
   "original": {
    "a": [
     "🔀"
    ],
-   "why": "The original marks the form as saved last (issue 6)"
+   "why": "The original marks the form as saved last (issue 6)",
+   "confidence": 5
   }
  }
 }

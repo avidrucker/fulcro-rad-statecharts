@@ -16,6 +16,11 @@ Tools that handle every bug and missing feature the same way. Not part of the li
 | 🟡 needs a human | everything else. The sheet lists what to decide |
 
 - **Strict ❗** now: "When something on the screen is not stored, does the form say so?" and "Is there a clear problem statement?". Everything else is nice to have 💡. A case can change this, with a reason.
+- **Confidence**, 1 to 5, stands next to each answer. The answer itself stays a plain yes or no.
+  - 5: a run or a script shows exactly this. 4: something very close to it. 3: it follows by reasoning. 2: a weak sign. 1: a guess.
+  - Below 3, the answer counts as open, whether it says yes or no. So a guess can't pass a case, and can't fail one.
+  - Anything under 5 must say what the doubt is. What the script works out from the runs is always a 5.
+  - Once Avi has decided an item, his decision counts, whatever the confidence.
 - The percentages, the axes and their answers are in `axes.json`.
 - Open: ⏳ Avi has not decided, 📌 decided by Avi for now, 🚧 can't be checked yet. None of them counts as green.
 - ➖ does not apply: needs a reason, and is left out of the score.

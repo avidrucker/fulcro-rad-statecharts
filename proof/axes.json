@@ -1,4 +1,5 @@
-{"thresholds": {"draft": true, "clear": 80, "fail": 50},
+{"thresholds": {"draft": true, "clear": 80, "fail": 50, "sure": 3},
+ "confidence": {"5":"a run or a script shows exactly this","4":"a run or a text shows something very close to it","3":"it follows from a text or a run, by reasoning","2":"a weak sign","1":"a guess"},
  "axes": [
  {"id":"agree","q":"When something on the screen is not stored, does the form say so?","a":{"✅":"everything is stored","⚠️":"yes, it says so","❌":"no, nothing says so"},"green":["✅","⚠️"],"red":["❌"],"computed":true,"strict":true,"strict_why":"The user loses something without a warning"},
  {"id":"warn","q":"Is there a false warning, when everything is stored?","a":{"🔕":"no","🔔":"yes"},"green":["🔕"],"red":["🔔"],"computed":true},
