@@ -98,3 +98,7 @@ Nobody types in whether to test or to ask. It follows from two questions:
 - **Is the wanted behavior clearly defined?** That is a question about the product. A final decision or a written rule defines it (`wanted` in `axes.json`). If there is none, only a person can answer. A decision "for now" does not count.
 
 So a case fails only if we know what the code does, and it is defined that it should do something else.
+
+## Scenarios with sources
+
+`scenarios/` has the rules of PRs 31 to 37 as Given, When, Then, each with one BCP 14 word, an author, who directed it and what it rests on. See `scenarios/README.md`. The result is `results/scenarios.md`.

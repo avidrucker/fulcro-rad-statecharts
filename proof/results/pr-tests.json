@@ -1,0 +1,664 @@
+{
+ "32": {
+  "CONTROL--GIVEN-a-routed-form-on-part-1-23-and-an-embedded-form-on-part-12-3--both-edited": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-the-user-is-on-the-form-of-part-1-23--WHEN-the-user-routes-to-part-12-3": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "GIVEN-many-different-ids--WHEN-each-gets-a-session-id--THEN-no-two-session-ids-are-the-same": {
+   "with": {
+    "fail": 0,
+    "pass": 13
+   },
+   "without": {
+    "fail": 7,
+    "pass": 6
+   }
+  },
+  "Saving-one-of-two-open-forms-sends-the-part-that-the-user-saved": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  },
+  "Starting-two-reports-loads-both": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  },
+  "Undoing-one-of-two-open-forms-changes-only-the-part-that-the-user-undid": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  }
+ },
+ "33": {
+  "GIVEN-a-loaded-report--WHEN-ro-load-cache-expired?-is-asked": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "GIVEN-a-loaded-report-whose-ro-load-cache-expired?-answers-false--WHEN-the-user-comes-back-to-it": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 2,
+    "pass": 1
+   }
+  },
+  "GIVEN-a-loaded-report-whose-ro-load-cache-expired?-answers-nil-or-true--WHEN-the-user-comes-back-to-it": {
+   "with": {
+    "fail": 0,
+    "pass": 6
+   },
+   "without": {
+    "fail": 0,
+    "pass": 6
+   }
+  },
+  "GIVEN-a-loaded-report-without-ro-load-cache-expired?--WHEN-the-user-comes-back-to-it": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  }
+ },
+ "34": {
+  "CONTROL--GIVEN-a-form-with-autocreate-for-the-home-address--WHEN-the-server-sends-a-home-address": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "CONTROL--GIVEN-a-form-without-autocreate--WHEN-it-loads-a-person-without-addresses": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-the-server-sends-an-address--WHEN-the-user-opens-the-form": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "CONTROL--GIVEN-the-server-sends-an-address--WHEN-the-user-opens-the-form-and-leaves": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "GIVEN-the-user-typed-a-street-in-the-created-address--WHEN-the-server-refuses-the-save": {
+   "with": {
+    "fail": 0,
+    "pass": 4
+   },
+   "without": {
+    "fail": 1,
+    "pass": 3
+   }
+  },
+  "GUARD--GIVEN-a-field-wrote-a-street-without-telling-the-form-s-chart--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "GUARD--GIVEN-an-address-was-created-on-load--WHEN-the-user-changes-only-the-person-and-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "GUARD--GIVEN-an-address-was-created-on-load--WHEN-the-user-changes-something": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-an-address-was-created-on-load--WHEN-the-user-changes-something-and-leaves-without-saving": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "GUARD--GIVEN-an-address-was-created-on-load--WHEN-the-user-has-changed-something": {
+   "with": {
+    "fail": 0,
+    "pass": 4
+   },
+   "without": {
+    "fail": 0,
+    "pass": 4
+   }
+  },
+  "GUARD--GIVEN-an-address-was-created-on-load--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 4
+   },
+   "without": {
+    "fail": 2,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-autocreate-on-a-to-many-subform--WHEN-the-server-sends-nothing-for-it": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-the-created-address-was-saved-with-another-country--WHEN-the-user-types-the-default-country": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-a-form-with-autocreate-for-both-addresses--WHEN-the-server-sends-neither": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-a-form-with-autocreate-for-both-addresses--WHEN-the-server-sends-only-the-work-address": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-a-form-with-autocreate-for-the-home-address--WHEN-the-server-sends-no-address": {
+   "with": {
+    "fail": 0,
+    "pass": 4
+   },
+   "without": {
+    "fail": 2,
+    "pass": 2
+   }
+  },
+  "PROVE--GIVEN-a-new-home-address-that-has-a-new-country-record-of-its-own--WHEN-the-form-loads": {
+   "with": {
+    "fail": 0,
+    "pass": 5
+   },
+   "without": {
+    "fail": 4,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-a-new-home-address-that-was-created-on-load--WHEN-the-user-types-a-street-and-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-address-was-created-on-load--WHEN-the-user-changes-nothing-and-leaves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-address-was-created-on-load--WHEN-the-user-changes-the-country-and-changes-it-back": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-address-was-created-on-load--WHEN-the-user-has-changed-nothing-in-the-end": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 2,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-an-address-was-created-on-load--WHEN-the-user-opens-the-form": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-address-was-created-on-load--WHEN-the-user-types-a-street-and-presses-undo": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  }
+ },
+ "35": {
+  "CONTROL--GIVEN-a-new-invoice-on-the-server--WHEN-the-user-filters-without-leaving-the-report": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-a-report-that-was-never-opened--WHEN-the-user-opens-it-on-the-open-invoices": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "CONTROL--GIVEN-the-user-has-seen-both-pages-of-open-invoices--WHEN-they-come-back-to-the-paid-invoices": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "GUARD--GIVEN-the-user-came-back-and-has-seen-pages-1-and-2--WHEN-they-go-to-both-pages-again": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-a-new-invoice-on-the-server--WHEN-the-user-comes-back-with-the-same-filter": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-a-report-that-shows-its-data-as-of-one-moment--WHEN-the-user-comes-back-at-second-2000": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-the-user-has-seen-both-pages-of-open-invoices--WHEN-they-come-back-and-use-the-next-button": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-the-user-has-seen-both-pages-of-open-invoices--WHEN-they-come-back-to-page-2-of-the-paid-ones": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-the-user-has-seen-both-pages-of-open-invoices--WHEN-they-come-back-to-the-paid-invoices": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 2,
+    "pass": 1
+   }
+  }
+ },
+ "36": {
+  "CONTROL--GIVEN-a-dashboard-that-was-never-opened--WHEN-the-user-opens-it": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-the-same-report-without-a-container--WHEN-the-user-chose--paid--and-comes-back": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-the-user-changed-no-control--WHEN-they-come-back-to-the-dashboard": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "CONTROL--GIVEN-the-user-chose--paid---WHEN-they-come-back-through-a-link-for--late-": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-a-control-that-is-on--WHEN-the-user-comes-back-through-a-link-that-switches-it-off": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "GUARD--GIVEN-the-user-changed-a-control-that-has---retain?-false---WHEN-they-come-back": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-the-user-changed-a-control-of-the-dashboard-itself--WHEN-they-come-back": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-the-user-chose--paid--in-the-dashboard--WHEN-they-come-back": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-the-user-switched-a-control-off-that-is-on-by-default--WHEN-they-come-back": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  }
+ },
+ "37": {
+  "CONTROL--GIVEN-a-form-without-a-trigger--WHEN-the-user-types-a-password": {
+   "with": {
+    "fail": 0,
+    "pass": 4
+   },
+   "without": {
+    "fail": 0,
+    "pass": 4
+   }
+  },
+  "CONTROL--GIVEN-a-form-without-a-trigger--WHEN-the-user-types-a-password-and-does-not-save": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 0,
+    "pass": 1
+   }
+  },
+  "CONTROL--GIVEN-a-trigger-that-changes-something-that-is-not-a-field--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-a-trigger-that-adds-a-phone-as-a-new-record--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 0,
+    "pass": 2
+   }
+  },
+  "GUARD--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-server-refuses-the-save": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "GUARD--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-user-types-again-after-the-save": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 0,
+    "pass": 3
+   }
+  },
+  "PROVE--GIVEN-a-trigger-that-changes-every-phone--a-to-many-subform--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-a-trigger-that-changes-the-address--a-to-one-subform--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-a-trigger-that-removes-a-phone--WHEN-the-user-saves": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 2,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-a-trigger-that-sets-a-different-value-after-each-save--WHEN-the-user-saves-three-times": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 3,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-user-makes-a-new-account": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 2,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-user-saves-a-new-password": {
+   "with": {
+    "fail": 0,
+    "pass": 3
+   },
+   "without": {
+    "fail": 2,
+    "pass": 1
+   }
+  },
+  "PROVE--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-user-saves-twice": {
+   "with": {
+    "fail": 0,
+    "pass": 1
+   },
+   "without": {
+    "fail": 1,
+    "pass": 0
+   }
+  },
+  "PROVE--GIVEN-an-app-that-clears-the-password-box-after-a-save--WHEN-the-user-then-saves-a-new-email": {
+   "with": {
+    "fail": 0,
+    "pass": 2
+   },
+   "without": {
+    "fail": 1,
+    "pass": 1
+   }
+  }
+ }
+}
