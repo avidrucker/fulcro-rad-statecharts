@@ -1,0 +1,105 @@
+{
+ "case": "Issue 2, with PR 33",
+ "kind": "report",
+ "version": "pr33",
+ "stories": [
+  "kept list"
+ ],
+ "question": "If the app answers false in ro/load-cache-expired?, must the report keep its rows?",
+ "problem": {
+  "steps": "The app says in ro/load-cache-expired?: the rows never expire (it returns false). The user opens the report, leaves, and comes back.",
+  "happens": "With Tony's code today: the rows are loaded again, as if the app had said nothing.",
+  "expected": "The rows are kept, because the app said so."
+ },
+ "axes": {
+  "problem": {
+   "a": [
+    "🎯"
+   ],
+   "why": "See above",
+   "confidence": 4,
+   "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
+  },
+  "job": {
+   "a": [
+    "📚"
+   ],
+   "why": "The app has no part in it",
+   "confidence": 3,
+   "doubt": "It is an opinion about how the work is divided"
+  },
+  "when": {
+   "a": [
+    "➖"
+   ],
+   "why": "Nothing is saved in this case"
+  },
+  "solution": {
+   "a": [
+    "🔧"
+   ],
+   "why": "PR 33",
+   "confidence": 5
+  },
+  "spec": {
+   "a": [
+    "🙅"
+   ],
+   "why": "rp-10 requirement 12 names `boolean` as the way the standard report does it. PR 33 takes it out",
+   "quote": {
+    "file": "docs/ai/specs/rad-parity/rp-10-report-options-parity.md",
+    "text": "Incremental `cache-expired?` uses `boolean`, like the standard chart."
+   },
+   "confidence": 4,
+   "doubt": "The requirement is about another kind of report, and only mentions this one"
+  },
+  "original": {
+   "a": [
+    "🔀"
+   ],
+   "why": "The original ignores false too",
+   "confidence": 4,
+   "doubt": "Read in the code of fulcro-rad 1.6.24, not run"
+  },
+  "can": {
+   "a": [
+    "🚫"
+   ],
+   "why": "Not for false. Only true, which forces a load, works",
+   "confidence": 5
+  },
+  "where": {
+   "a": [
+    "🖥️"
+   ],
+   "why": "The rows are kept in the browser",
+   "confidence": 5
+  },
+  "bad": {
+   "a": [
+    "🟡"
+   ],
+   "why": "An extra load. The rows are right",
+   "confidence": 4,
+   "doubt": "It costs more when the load is slow"
+  },
+  "settles": {
+   "a": [
+    "📜"
+   ],
+   "why": "Tony wrote it down in rp-10 requirement 12",
+   "confidence": 3,
+   "doubt": "Avi has not looked at this case yet"
+  },
+  "who": {
+   "a": [
+    "🎛️"
+   ],
+   "why": "ro/load-cache-expired?",
+   "confidence": 5
+  }
+ },
+ "not_about": {
+  "filter": "This case is not about the filter"
+ }
+}

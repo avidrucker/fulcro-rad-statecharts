@@ -1,0 +1,104 @@
+{
+ "case": "Issue 5, with PR 36",
+ "kind": "report",
+ "version": "pr36",
+ "stories": [
+  "dashboard"
+ ],
+ "question": "When the user comes back to a dashboard, is the filter that they typed still there?",
+ "problem": {
+  "steps": "The user opens a dashboard, types \"paid\" in its filter, leaves, and comes back without a link.",
+  "happens": "With Tony's code today: the filter is back at \"all\", and all tickets are shown.",
+  "expected": "The filter is still \"paid\", as in a report outside a dashboard."
+ },
+ "axes": {
+  "problem": {
+   "a": [
+    "🎯"
+   ],
+   "why": "See above",
+   "confidence": 4,
+   "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
+  },
+  "job": {
+   "a": [
+    "📚"
+   ],
+   "why": "The app has no part in it",
+   "confidence": 3,
+   "doubt": "It is an opinion about how the work is divided"
+  },
+  "when": {
+   "a": [
+    "➖"
+   ],
+   "why": "Nothing is saved in this case"
+  },
+  "solution": {
+   "a": [
+    "🔧"
+   ],
+   "why": "PR 36",
+   "confidence": 5
+  },
+  "spec": {
+   "a": [
+    "🙅"
+   ],
+   "why": "Coming back fills in the filters anew. PR 36 keeps the typed value",
+   "quote": {
+    "file": "docs/ai/specs/container-statechart.md",
+    "text": "Resume: re-initialize params and resume children"
+   },
+   "confidence": 4,
+   "doubt": "The spec's example fills in values from the link, the history or the default, and not from the screen. No sentence says that a typed value must go"
+  },
+  "original": {
+   "a": [
+    "🔀"
+   ],
+   "why": "The original's container never looks at the value on the screen",
+   "confidence": 4,
+   "doubt": "Read in the code of fulcro-rad 1.6.24, not run"
+  },
+  "can": {
+   "a": [
+    "💪"
+   ],
+   "why": "The app can put the value in the link",
+   "confidence": 4,
+   "doubt": "The story with a new link shows that a link wins. Nobody tried it for this purpose"
+  },
+  "where": {
+   "a": [
+    "🖥️"
+   ],
+   "why": "The filter lives in the browser",
+   "confidence": 5
+  },
+  "bad": {
+   "a": [
+    "🟡"
+   ],
+   "why": "The user types the filter again. The rows fit the filter that is shown",
+   "confidence": 4,
+   "doubt": "Easy to overlook that the filter has changed"
+  },
+  "settles": {
+   "a": [
+    "🧠"
+   ],
+   "why": "A report outside a dashboard keeps it",
+   "confidence": 3,
+   "doubt": "Avi has not looked at this case yet"
+  },
+  "who": {
+   "a": [
+    "🏛️"
+   ],
+   "why": "No option for it",
+   "confidence": 4,
+   "doubt": "From reading the code"
+  }
+ }
+}

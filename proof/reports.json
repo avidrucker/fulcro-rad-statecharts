@@ -1,0 +1,22 @@
+{"page_size": 2, "default_filter": "all",
+ "start": [["a1", "open 1", "open"], ["a2", "open 2", "open"], ["a3", "open 3", "open"], ["a4", "open 4", "open"],
+           ["b1", "paid 1", "paid"], ["b2", "paid 2", "paid"], ["b3", "paid 3", "paid"], ["b4", "paid 4", "paid"], ["b5", "paid 5", "paid"]],
+ "stories": [
+  {"id": "list", "known": "right", "screen": "list", "steps": [
+    {"do": "open", "look": "opened"}, {"do": "filter", "text": "paid", "look": "filtered"}, {"do": "leave"}, {"do": "open", "look": "back"}]},
+  {"id": "left open", "known": "outdated", "screen": "list", "steps": [
+    {"do": "open"}, {"do": "add", "ticket": ["a0", "open 0", "open"], "look": "added"}]},
+  {"id": "list, new ticket", "known": "right", "screen": "list", "steps": [
+    {"do": "open"}, {"do": "leave"}, {"do": "add", "ticket": ["a0", "open 0", "open"]}, {"do": "open", "look": "back"}]},
+  {"id": "kept list", "screen": "kept list", "keep": true, "steps": [
+    {"do": "open", "look": "opened"}, {"do": "leave"}, {"do": "add", "ticket": ["a0", "open 0", "open"]}, {"do": "open", "look": "back"}]},
+  {"id": "pages, other filter", "screen": "paged list", "steps": [
+    {"do": "open", "link": "open", "look": "opened"}, {"do": "next", "look": "opened, page 2"}, {"do": "leave"},
+    {"do": "open", "link": "paid", "look": "back"}, {"do": "next", "look": "back, page 2"}]},
+  {"id": "pages, new ticket", "screen": "paged list", "steps": [
+    {"do": "open", "link": "open"}, {"do": "next", "look": "opened, page 2"}, {"do": "leave"}, {"do": "add", "ticket": ["a0", "open 0", "open"]},
+    {"do": "open", "link": "open", "look": "back"}, {"do": "next", "look": "back, page 2"}]},
+  {"id": "dashboard", "screen": "dashboard", "steps": [
+    {"do": "open", "look": "opened"}, {"do": "filter", "text": "paid", "look": "filtered"}, {"do": "leave"}, {"do": "open", "look": "back"}]},
+  {"id": "dashboard, new link", "known": "right", "screen": "dashboard", "steps": [
+    {"do": "open"}, {"do": "filter", "text": "paid"}, {"do": "leave"}, {"do": "open", "link": "open", "look": "back"}]}]}

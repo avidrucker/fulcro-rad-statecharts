@@ -1,11 +1,12 @@
 """Reads the recorded rows of one version and works out the facts: is the setup trustworthy, who wrote each value, and is
 what the form says true? No opinions. Usage: facts.py <version> ...  (exit code 1 if a setup can't be trusted)"""
 import json, os, sys
+from pathlib import Path
 here = os.path.dirname(os.path.abspath(__file__)); WAYS = ('fake', 'real', 'browser')
 SPEC = json.load(open(f'{here}/stories.json')); STORIES = {s['id']: s for s in SPEC['stories']}
 OWNER = {'server': '🗄️', 'user': '⌨️', 'app': '🧹'}
 
-def read(version, way): return [json.loads(l) for l in open(f'{here}/results/{version}-{way}.txt')]
+def read(version, way): return [json.loads(l) for l in Path(here, 'results', f'{version}-{way}.txt').read_text().splitlines()]
 def typed(story): return {s['type']: s['text'] for run in story['runs'] for s in run if 'type' in s}
 
 def owner(story, field, value):

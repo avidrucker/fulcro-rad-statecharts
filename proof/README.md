@@ -2,7 +2,7 @@
 
 Tools that handle every bug and missing feature the same way. Not part of the library. All of it is a draft for Avi to change.
 
-1. **Stories** (`stories.json`): what the user does with the customer form, and what the app does after a save. A new form story goes here. A new kind of app behavior also needs a function in `overlay/.../proof_forms.cljc`. Reports and dashboards don't fit yet.
+1. **Stories** (`stories.json`): what the user does with the customer form, and what the app does after a save. A new form story goes here. A new kind of app behavior also needs a function in `overlay/.../proof_forms.cljc`. Stories about reports and dashboards are in `reports.json`, with their screens in `overlay/.../proof_reports.cljc`, tickets in the database, and their own runs (`STORIES=reports`) and facts (`facts_reports.py`). There, the script works out which rows belong on the screen from the database, without using the code under test. A case says `"kind": "report"` and which stories it is about.
 2. **Runs** (`run_all.sh <name>=<git ref> ...`): each story three ways, with the same rows recorded: `fake` (unit test), `real` (the demo's web server and Datomic, no browser), `browser` (Chrome with that same server). Ports 3000 and 3001 must be free. About 4 minutes for each version.
 3. **Facts** (`facts.py <name> ...`): who wrote each value (⌨️ user, 🧹 app, 🗄️ was there before), whether the form's word is true, and whether the setup can be trusted. No opinions.
 4. **Score** (`case.py cases/<case>.json`): one sheet with all axes, and the result.
@@ -26,7 +26,7 @@ Tools that handle every bug and missing feature the same way. Not part of the li
 - ➖ does not apply: needs a reason, and is left out of the score.
 - Two axes are worked out from the runs and can't be typed in. The others are typed by hand, with a reason. A quote from the spec is looked up in the file.
 
-`test_team_axes.py` tests the scripts.
+`test_team_axes.py` and `test_reports.py` test the scripts.
 
 ## The decision tree: what to do next
 

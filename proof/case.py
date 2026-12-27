@@ -6,7 +6,7 @@ An axis without `green` in axes.json only describes the case, and is not scored.
 Exit code: 0 clear, 1 fail, 2 the sheet itself is wrong, 3 needs a human, 4 stop: it is not clear what is being asked."""
 import json, os, sys
 from pathlib import Path
-import facts, tree
+import facts, facts_reports, tree
 here = Path(__file__).resolve().parent; CONFIG = json.loads((here / 'axes.json').read_text()); SKIP = {'➖': 'does not apply', '🚧': "applies, can't be checked yet"}
 
 def is_clear(case, limits=CONFIG['thresholds']):
@@ -24,11 +24,16 @@ def questions(x, g, strict, limits=CONFIG['thresholds']):
 
 def check(case, computed, config=CONFIG):
     rows, errors = [], []
-    for x in config['axes']:
+    for x in (x for x in config['axes'] if x.get('kind') in (None, case.get('kind', 'form'))):
         g = case['axes'].get(x['id']); err = lambda m: errors.append(f"{x['q']} {m}")
         if x.get('computed'):
             if g: err('is worked out by the script, and must not be typed')
             g = {'a': computed[x['id']], 'why': 'From the recorded runs', 'confidence': 5}
+            skip = case.get('not_about', {}).get(x['id'])  # leaves out what a case is not about, but never a bad result
+            if skip is not None:
+                if not skip.strip(): err('is left out without a reason')
+                if g['a'][0] in x['red']: err(f"is left out, but the runs say {g['a'][0]}")
+                g = {'a': ['➖'], 'why': skip}
         if not g or not g.get('a'): err('is not answered'); continue
         names = {**x['a'], **SKIP}
         if len(g['a']) != 1 or g['a'][0] not in names: err(f"has an unknown answer: {g['a']}"); continue
@@ -72,6 +77,8 @@ def next_steps(rows, distrust):
     return todo
 TITLE = {'clear': '🟢 CLEAR', 'human': '🟡 NEEDS A HUMAN', 'fail': '🔴 FAIL'}
 
+def facts_of(case): return facts_reports.computed(case['version'], case.get('stories')) if case.get('kind') == 'report' else facts.computed(case['version'])
+
 def main(path):
     case = json.load(open(path))
     if not is_clear(case):
@@ -80,7 +87,7 @@ def main(path):
         doubt = case.get('axes', {}).get('problem', {}).get('doubt')
         if doubt: print(f'- **Doubt:** {doubt}')
         return 4
-    c = facts.computed(case['version']); rows, errors = check(case, c); p = case.get('problem', {})
+    c = facts_of(case); rows, errors = check(case, c); p = case.get('problem', {})
     if errors: print('The sheet is wrong:\n- ' + '\n- '.join(errors)); return 2
     result, pct, why = score(rows, c['bad']); count = lambda l: sum(r['light'] == l for r in rows)
     print(f"# {case['case']}\n\n## {TITLE[result]}: {pct}% green\n\n{count('green')} green, {count('red')} red, {count('open')} open.\n")

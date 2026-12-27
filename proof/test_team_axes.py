@@ -33,7 +33,11 @@ class Facts(unittest.TestCase):
         self.assertEqual('❌', look('both, said', 'Sally Ann', 'no', '  Sally Ann ', 'name'))
 class Sheet(unittest.TestCase):
     def test_the_real_cases_have_no_errors(self):
-        for p in (c.here / 'cases').glob('*.json'): self.assertEqual([], c.check(json.loads(p.read_text()), TONY)[1], p.name)
+        for p in (c.here / 'cases').glob('*.json'): k = json.loads(p.read_text()); self.assertEqual([], c.check(k, c.facts_of(k))[1], p.name)
+    def test_a_bad_result_cannot_be_left_out(self):
+        k = json.loads((c.here / 'cases/issue-5-tony.json').read_text()); k['not_about'] = {'filter': 'I would rather not say'}
+        e = c.check(k, c.facts_of(k))[1]; self.assertEqual(1, len(e), e); self.assertIn('is left out, but', e[0])
+        k = json.loads((c.here / 'cases/issue-5-pr36.json').read_text()); k['not_about'] = {'filter': ' '}; self.assertIn('without a reason', c.check(k, c.facts_of(k))[1][0])
     def test_spoiled_sheets_are_rejected(self):
         for text, ch in {'is not answered': lambda k: k['axes'].pop('job'), 'unknown answer': lambda k: k['axes']['job'].update(a=['🐙']), 'has no reason': lambda k: k['axes']['job'].update(a=['➖'], why=' '),
                          'not in the spec': lambda k: k['axes']['spec']['quote'].update(text='nonsense'), 'is missing': lambda k: k['problem'].update(expected=''), 'not an axis': lambda k: k['axes'].update(colour={}),

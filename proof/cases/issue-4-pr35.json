@@ -1,0 +1,103 @@
+{
+ "case": "Issue 4, with PR 35",
+ "kind": "report",
+ "version": "pr35",
+ "stories": [
+  "pages, other filter",
+  "pages, new ticket"
+ ],
+ "question": "When the user comes back to a report with pages, may a page show rows from the visit before?",
+ "problem": {
+  "steps": "A report shows 2 tickets on a page. The user opens it through a link to the open tickets, looks at page 2, leaves, comes back through a link to the paid tickets, and goes to page 2. Or: comes back to the open tickets after somebody added one.",
+  "happens": "With Tony's code today: page 2 shows open tickets under the filter \"paid\". Or: page 2 shows the rows from before, so one ticket is on no page.",
+  "expected": "Every page shows the tickets that fit the filter, as they are in the database now."
+ },
+ "axes": {
+  "problem": {
+   "a": [
+    "🎯"
+   ],
+   "why": "See above",
+   "confidence": 4,
+   "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
+  },
+  "job": {
+   "a": [
+    "📚"
+   ],
+   "why": "The app has no part in it",
+   "confidence": 3,
+   "doubt": "It is an opinion about how the work is divided"
+  },
+  "when": {
+   "a": [
+    "➖"
+   ],
+   "why": "Nothing is saved in this case"
+  },
+  "solution": {
+   "a": [
+    "🔧"
+   ],
+   "why": "PR 35",
+   "confidence": 5
+  },
+  "spec": {
+   "a": [
+    "🤐"
+   ],
+   "why": "rp-04 requirement 6 empties the pages for Run. Coming back is not mentioned",
+   "confidence": 4,
+   "doubt": "Found by searching the specs for the words, so another wording could have been missed"
+  },
+  "original": {
+   "a": [
+    "🔀"
+   ],
+   "why": "The original doesn't empty the pages when the user comes back",
+   "confidence": 4,
+   "doubt": "Read in the code of fulcro-rad 1.6.24, not run"
+  },
+  "can": {
+   "a": [
+    "💪"
+   ],
+   "why": "The app can send :event/filter, which empties the pages",
+   "confidence": 4,
+   "doubt": "Seen in PR 35's own control test, not in these stories"
+  },
+  "where": {
+   "a": [
+    "🖥️"
+   ],
+   "why": "The pages are kept in the browser",
+   "confidence": 5
+  },
+  "bad": {
+   "a": [
+    "🟣"
+   ],
+   "why": "Rows that don't fit the filter, or a ticket that is on no page",
+   "confidence": 5
+  },
+  "settles": {
+   "a": [
+    "🧠"
+   ],
+   "why": "Rows under the filter \"paid\" that are not paid can't be right",
+   "confidence": 3,
+   "doubt": "Avi has not looked at this case yet"
+  },
+  "who": {
+   "a": [
+    "🏛️"
+   ],
+   "why": "No option for it",
+   "confidence": 4,
+   "doubt": "From reading the code"
+  }
+ },
+ "not_about": {
+  "filter": "This case is not about the filter"
+ }
+}
