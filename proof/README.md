@@ -35,7 +35,10 @@ It runs for each question on the sheet of a case. `tree.py` holds it, and the sc
 ```mermaid
 flowchart TD
   start["We check one version of the code with one question at a time. Example: Does PR 37 follow Tony's spec?"]
-  start --> applies
+  start --> asked
+  asked(["Is it clear what is being asked: the steps, what happens now, and what was expected?"])
+  asked -->|"no"| STOP
+  asked -->|"yes"| applies
   applies(["Does this question make sense for this bug or feature?"])
   applies -->|"no"| SKIP
   applies -->|"yes"| code
@@ -54,16 +57,17 @@ flowchart TD
   strict(["Is it a strict requirement?"])
   strict -->|"yes"| FIX
   strict -->|"no"| WEIGH
+  STOP["🛑 Stop. Ask first. Build and test nothing yet"]
   FIX["🔧 Fix the code. This version fails until then"]
-  TEST["🔬 Run a test to find out"]
-  ASK["💬 Ask a person what the code should do"]
+  TEST["🔬 Write a draft claim, and prove it with a red-green, non-vacuous test"]
+  ASK["💬 Ask a person what the code should do. Build nothing yet"]
   WEIGH["⚖️ Fix it, or accept it and write down why"]
   DONE["✅ Nothing to do"]
   SKIP["➖ Skip the question"]
   classDef red fill:#ffd7d5,stroke:#b42318,color:#111111
   class FIX,WEIGH red
   classDef open fill:#fff1c2,stroke:#a15c00,color:#111111
-  class TEST,ASK open
+  class STOP,TEST,ASK open
   classDef green fill:#d3f5dc,stroke:#1b6e3c,color:#111111
   class DONE green
   classDef skip fill:#eeeeee,stroke:#777777,color:#111111
@@ -71,6 +75,8 @@ flowchart TD
   classDef start fill:#e3efff,stroke:#1f4e8c,color:#111111
   class start start
 ```
+
+**First: is it clear what is being asked?** If the steps, what happens now, or what was expected is missing, the case stops there 🛑. Nothing is built, tested or scored, and no run is needed.
 
 Nobody types in whether to test or to ask. It follows from two questions:
 

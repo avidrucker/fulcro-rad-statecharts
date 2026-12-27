@@ -3,18 +3,23 @@
 ➖ does not apply, 🚧 applies but can't be checked yet: both need a reason. ❗ strict: if it fails, the case fails. 💡 nice to have.
 Each answer has a confidence from 1 to 5. `tree.py` turns answer and confidence into the next step.
 An axis without `green` in axes.json only describes the case, and is not scored.
-Exit code: 0 clear, 1 fail, 2 the sheet itself is wrong, 3 needs a human."""
+Exit code: 0 clear, 1 fail, 2 the sheet itself is wrong, 3 needs a human, 4 stop: it is not clear what is being asked."""
 import json, os, sys
 from pathlib import Path
 import facts, tree
 here = Path(__file__).resolve().parent; CONFIG = json.loads((here / 'axes.json').read_text()); SKIP = {'➖': 'does not apply', '🚧': "applies, can't be checked yet"}
+
+def is_clear(case, limits=CONFIG['thresholds']):
+    """Is it clear what is being asked? If not, nothing else on the sheet matters yet."""
+    p = case.get('axes', {}).get('problem', {})
+    return p.get('a') == ['🎯'] and p.get('confidence', 0) >= limits['sure_strict'] and all(case.get('problem', {}).get(k, '').strip() for k in ('steps', 'happens', 'expected'))
 
 def questions(x, g, strict, limits=CONFIG['thresholds']):
     """The answers to the questions of the decision tree, for one item. Nobody types them: they follow from the axis,
     the answer and its confidence. For an axis that Avi decides, the wanted behavior is defined once he has decided."""
     a, yes = g['a'][0], lambda b: 'yes' if b else 'no'
     defined = bool(g.get('avi')) if x.get('avi') else a not in x.get('undefined', []) and a != '🚧' and x['wanted']['final']
-    return {'applies': yes(a != '➖'), 'code': yes(x['code']), 'today': yes(g['confidence'] >= limits['sure_strict' if strict else 'sure']),
+    return {'asked': 'yes', 'applies': yes(a != '➖'), 'code': yes(x['code']), 'today': yes(g['confidence'] >= limits['sure_strict' if strict else 'sure']),
             'defined': yes(defined), 'good': yes(g['avi'] == g['a'] if x.get('avi') and g.get('avi') else a in x['green']), 'strict': yes(strict)}
 
 def check(case, computed, config=CONFIG):
@@ -68,7 +73,14 @@ def next_steps(rows, distrust):
 TITLE = {'clear': '🟢 CLEAR', 'human': '🟡 NEEDS A HUMAN', 'fail': '🔴 FAIL'}
 
 def main(path):
-    case = json.load(open(path)); c = facts.computed(case['version']); rows, errors = check(case, c); p = case.get('problem', {})
+    case = json.load(open(path))
+    if not is_clear(case):
+        p = case.get('problem', {}); print(f"# {case['case']}\n\n## 🛑 STOP: it is not clear what is being asked\n\nAsk first. Build and test nothing yet.\n")
+        for k, q in (('steps', 'The user does'), ('happens', 'What happens'), ('expected', 'What was expected')): print(f"- **{q}:** {p.get(k, '').strip() or '❓ missing'}")
+        doubt = case.get('axes', {}).get('problem', {}).get('doubt')
+        if doubt: print(f'- **Doubt:** {doubt}')
+        return 4
+    c = facts.computed(case['version']); rows, errors = check(case, c); p = case.get('problem', {})
     if errors: print('The sheet is wrong:\n- ' + '\n- '.join(errors)); return 2
     result, pct, why = score(rows, c['bad']); count = lambda l: sum(r['light'] == l for r in rows)
     print(f"# {case['case']}\n\n## {TITLE[result]}: {pct}% green\n\n{count('green')} green, {count('red')} red, {count('open')} open.\n")

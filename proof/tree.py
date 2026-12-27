@@ -7,6 +7,7 @@ LIMITS = json.loads((Path(__file__).parent / 'axes.json').read_text())['threshol
 # Each question: (text, {answer: next question or step})
 START = "We check one version of the code with one question at a time. Example: Does PR 37 follow Tony's spec?"
 TREE = {
+    'asked': ('Is it clear what is being asked: the steps, what happens now, and what was expected?', {'no': 'STOP', 'yes': 'applies'}),
     'applies': ('Does this question make sense for this bug or feature?', {'no': 'SKIP', 'yes': 'code'}),
     'code': ('Do we need to know what the code does to answer it?', {'yes': 'today', 'no': 'defined'}),
     'today': (f"Do we know what the code does today? At least {LIMITS['sure_strict']} of 5 sure if it is a strict requirement, {LIMITS['sure']} of 5 if not", {'no': 'TEST', 'yes': 'defined'}),
@@ -15,21 +16,22 @@ TREE = {
     'strict': ('Is it a strict requirement?', {'yes': 'FIX', 'no': 'WEIGH'})}
 # Each step: (what to do, color on the sheet). The order is the order of importance.
 STEPS = {
+    'STOP': ('🛑 Stop. Ask first. Build and test nothing yet', 'open'),
     'FIX': ('🔧 Fix the code. This version fails until then', 'red'),
-    'TEST': ('🔬 Run a test to find out', 'open'),
-    'ASK': ('💬 Ask a person what the code should do', 'open'),
+    'TEST': ('🔬 Write a draft claim, and prove it with a red-green, non-vacuous test', 'open'),
+    'ASK': ('💬 Ask a person what the code should do. Build nothing yet', 'open'),
     'WEIGH': ('⚖️ Fix it, or accept it and write down why', 'red'),
     'DONE': ('✅ Nothing to do', 'green'),
     'SKIP': ('➖ Skip the question', 'skip')}
 
 def walk(item):
     """`item` holds one answer for each question that comes up. Returns the step, and the path to it."""
-    at, path = 'applies', []
+    at, path = 'asked', []
     while at not in STEPS: path.append((at, item[at])); at = TREE[at][1][item[at]]
     return at, path
 
 def mermaid():
-    out = ['flowchart TD', f'  start["{START}"]', '  start --> applies']
+    out = ['flowchart TD', f'  start["{START}"]', '  start --> asked']
     for k, (q, answers) in TREE.items():
         out.append(f'  {k}(["{q}"])')
         out += [f'  {k} -->|"{a}"| {to}' for a, to in answers.items()]

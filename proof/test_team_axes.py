@@ -1,5 +1,5 @@
 """Checks facts.py and case.py themselves. Needs the results of `tony` and `pr37`. Run: python3 proof/test_team_axes.py"""
-import copy, json, unittest
+import contextlib, copy, io, json, tempfile, unittest
 import case as c, facts as f, tree as t
 ROWS = {w: f.read('tony', w) for w in f.WAYS}; CASE = json.loads((c.here / 'cases/issue-6-tony.json').read_text()); TONY = f.computed('tony')
 S = f.STORIES
@@ -50,7 +50,7 @@ class Tree(unittest.TestCase):
         def go(at):
             if at in t.STEPS: steps.add(at); return
             asked.add(at); [go(to) for to in t.TREE[at][1].values()]
-        go('applies'); self.assertEqual((set(t.STEPS), set(t.TREE)), (steps, asked))
+        go('asked'); self.assertEqual((set(t.STEPS), set(t.TREE)), (steps, asked))
     def step(self, a='yes', n=5, strict=True, code=True, final=True, avi_axis=False, **g):
         x = {'green': ['yes'], 'red': ['no'], 'undefined': ['silent'], 'code': code, 'wanted': {'final': final}, 'avi': avi_axis}
         return t.walk(c.questions(x, {'a': [a], 'confidence': n, **g}, strict, {'sure': 3, 'sure_strict': 4}))[0]
@@ -72,6 +72,16 @@ class Tree(unittest.TestCase):
         r = lambda s, strict: {'q': s + str(strict), 'a': 'A', 'strict': strict, 'step': s, 'sure': 3, 'doubt': '', 'ask': '', 'by': ''}
         got = c.next_steps([r('DONE', True), r('ASK', False), r('ASK', True), r('WEIGH', False), r('TEST', False), r('FIX', True)], ['bad'])
         self.assertIn('Repair', got[0]); self.assertEqual(['FIXTrue', 'ASKTrue', 'TESTFalse', 'ASKFalse', 'WEIGHFalse'], [g.split('**')[1] for g in got[1:]])
+class Stop(unittest.TestCase):
+    def test_the_real_cases_are_clear(self):
+        for p in (c.here / 'cases').glob('*.json'): self.assertTrue(c.is_clear(json.loads(p.read_text())), p.name)
+    def test_unclear_cases_stop_before_any_run_is_read(self):
+        spoil = {'no steps': lambda k: k['problem'].update(steps=' '), 'no expectation': lambda k: k['problem'].pop('expected'), 'nothing written': lambda k: k.pop('problem'),
+                 'says vague': lambda k: k['axes']['problem'].update(a=['🌫️']), 'not sure': lambda k: k['axes']['problem'].update(confidence=3), 'not answered': lambda k: k['axes'].pop('problem')}
+        for name, ch in spoil.items():
+            k = copy.deepcopy(CASE); k['version'] = 'no such run'; ch(k)
+            with self.subTest(name), tempfile.NamedTemporaryFile('w', suffix='.json') as f, contextlib.redirect_stdout(io.StringIO()) as out:
+                json.dump(k, f); f.flush(); self.assertEqual(4, c.main(f.name)); self.assertIn('STOP', out.getvalue()); self.assertNotIn('green', out.getvalue())
 class Score(unittest.TestCase):
     def of(self, g, r, o, strict=None, bad=[]): return c.score([row('green')] * g + [row('red')] * r + [row('open')] * o + ([row(strict, True)] if strict else []), bad, {'clear': 80, 'fail': 50, 'sure': 3})[:2]
     def test_results(self):
