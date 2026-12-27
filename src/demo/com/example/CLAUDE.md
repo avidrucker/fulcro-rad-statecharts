@@ -13,6 +13,8 @@ How to run the tests: `docs/ai/running-tests.md` (the `:demo` kaocha suite, from
 
 - Never wait by rendering a fixed number of frames, and never with `h/wait-for-idle!` (it gives up after ~100 ms). A cold JVM's first load takes longer than either.
 - `headless-client/await!` renders frames until a predicate holds. On timeout (default 10 s, `*await-timeout-ms*`) it throws with the session id, that session's configuration, and what was awaited.
+- `await!` also waits until no request is running. A chart's new state is visible before the HTTP thread has written the rest of the response's changes, and until that thread is done, `scf/send!` only queues.
+- Before a test navigates away from a page that is still loading, wait (`await-idle!` in the routing tests).
 - Forms: `route-to-form!` / `await-form!` wait for `:state/editing`.
 - Saves: `await-saved!` waits for editing **and** pristine = the new value. "Back in editing" alone is already true before the save starts.
 - Reports: `route-to-report!` / `await-report!` wait for `:state/ready` plus a minimum row count.
