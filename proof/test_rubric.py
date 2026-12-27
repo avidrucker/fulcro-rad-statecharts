@@ -26,6 +26,10 @@ class T(unittest.TestCase):
         self.assertEqual(['met', 'not met'], [r.judge({**d, 'avi': 'no'}, r.facts(v))[0] for v in ('tony', 'pr37')])
         self.assertEqual(['met', 'met'], [r.judge({**d, 'avi': 'yes'}, r.facts(v))[0] for v in ('tony', 'pr37')])
         with self.assertRaises(r.CantJudge): r.judge(d, [])
+    def test_interim_is_not_final(self):
+        d = {'id': 'D', 'rule': 'no silent difference', 'question': '', 'claude': 'yes', 'avi': None, 'interim': 'no'}
+        self.assertEqual([('interim', True), ('interim', False)], [r.judge(d, r.facts(v)) for v in ('tony', 'pr37')])
+        self.assertEqual('not met', r.judge({**d, 'interim': 'yes', 'avi': 'no'}, r.facts('pr37'))[0])  # a final decision wins
     def test_not_ours_is_not_a_pass(self):
         self.assertEqual('not ours', r.judge({**D, 'not_ours': 'why'}, r.facts('tony'))[0])
     def test_nothing_to_judge_is_not_a_pass(self):

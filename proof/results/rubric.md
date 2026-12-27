@@ -17,4 +17,4 @@
 | | Question | Claude (opinion) | Avi (decides) | tony | pr37 |
 |---|---|---|---|---|---|
 | D1 | Once the form says "no unsaved changes", whose name should be in the database? | 🧹 app | ➖ not ours to decide: Whoever builds the app chooses this. The library can't know which name the app wants to keep. | ➖ | ➖ |
-| D2 | May the form say "no unsaved changes" while the screen and the database show different names? | no | ⏳ not decided | ⏳ open. By Claude's opinion: met | ⏳ open. By Claude's opinion: not met |
+| D2 | May the form say "no unsaved changes" while the screen and the database show different names? | no | 📌 no, for now | 📌 interim: met | 📌 interim: not met |

@@ -13,6 +13,7 @@
   "question": "May the form say \"no unsaved changes\" while the screen and the database show different names?",
   "claude": "no",
   "claude_why": "\"No unsaved changes\" tells the user that what they see is stored. If it isn't, they lose something without a warning. This holds whichever name the app wants to keep.",
-  "avi": null
+  "avi": null,
+  "interim": "no"
  }
 ]

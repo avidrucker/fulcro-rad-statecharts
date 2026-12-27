@@ -20,8 +20,8 @@ def check(case, axes=AXES):
         if q or x.get('quote_for') in a:
             if not q or not q['text'].strip() or q['text'] not in Path(ROOT, q['file']).read_text(): err('has a quote that is not in the spec')
         if x['id'] == 'problem' and '🎯' in a and not all(case.get('problem', {}).get(k, '').strip() for k in ('steps', 'happens', 'expected')): err('says yes, but steps, what happens or what was expected is missing')
-        decided = '' if not x['avi'] or a[0] in SKIP else '👍 Avi agrees' if g.get('avi') == a else '⏳ open' if g.get('avi') is None else '👎 Avi says ' + ' '.join(g['avi'])
-        if decided.startswith('⏳'): waiting.append(x['q'])
+        decided = '' if not x['avi'] or a[0] in SKIP else '👍 Avi agrees' if g.get('avi') == a else '📌 for now' if g.get('avi') is None and g.get('interim') == a else '⏳ open' if g.get('avi') is None else '👎 Avi says ' + ' '.join(g['avi'])
+        if decided[:1] in ('⏳', '📌'): waiting.append(x['q'])
         if decided.startswith('👎'): err('differs from what Avi decided')
         rows.append((x['q'], '<br>'.join(f'{e} {names.get(e, "?")}' for e in a), g.get('why', ''), decided))
     for k in case['axes'].keys() - {x['id'] for x in axes}: errors.append(f'{k} is not an axis')
@@ -33,7 +33,7 @@ def main(path):
     print(f"- **The user does:** {p.get('steps', '❓')}\n- **What happens:** {p.get('happens', '❓')}\n- **What was expected:** {p.get('expected', '❓')}\n")
     print('| Axis | Answer | Why | Avi |\n|---|---|---|---|'); [print('| ' + ' | '.join(r) + ' |') for r in rows]
     skipped = sum(r[1][0] in '➖🚧' for r in rows)
-    print(f"\n{len(rows)} axes: {len(rows) - skipped - sum(r[1][0] == '❓' for r in rows)} answered, {skipped} marked ➖ or 🚧, {len(waiting)} waiting for Avi.")
+    print(f"\n{len(rows)} axes: {len(rows) - skipped - sum(r[1][0] == '❓' for r in rows)} answered, {skipped} marked ➖ or 🚧, {len(waiting)} not finally decided by Avi, of which {sum(r[3].startswith('📌') for r in rows)} decided for now 📌.")
     if errors: print('\n**Wrong:**\n- ' + '\n- '.join(errors))
     return 1 if errors else 3 if waiting else 0
 if __name__ == '__main__': sys.exit(main(sys.argv[1]))

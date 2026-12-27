@@ -20,6 +20,6 @@
 | Is there a clear problem statement? | 🎯 yes: steps, what happens, what was expected | See the top of this case |  |
 | Is there a concrete solution? | 📝 only described | Option C is an idea: mark as saved only what the server stored. Not built. PR 37 is built, but it causes this case |  |
 | Does the spec say it? | 🤐 it says nothing | It says nothing about this question. It does give the order of the steps, which PR 37 follows (quoted in the case file) |  |
-| What settles it? | 🧠 it makes the most sense, with the reason written down | "No unsaved changes" tells the user that what they see is stored. That holds whichever name the app wants to keep | ⏳ open |
+| What settles it? | 🧠 it makes the most sense, with the reason written down | "No unsaved changes" tells the user that what they see is stored. That holds whichever name the app wants to keep | 📌 for now |
 
-13 axes: 13 answered, 0 marked ➖ or 🚧, 4 waiting for Avi.
+13 axes: 13 answered, 0 marked ➖ or 🚧, 4 not finally decided by Avi, of which 1 decided for now 📌.

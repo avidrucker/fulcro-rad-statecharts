@@ -20,6 +20,9 @@ class T(unittest.TestCase):
             self.assertEqual([], e); self.assertNotIn('How bad is it when it goes wrong?', w)
     def test_open_until_avi_agrees(self):
         k = copy.deepcopy(GOOD); self.assertEqual(4, len(c.check(k)[2])); k['axes']['bad']['avi'] = ['🔴']; self.assertEqual(3, len(c.check(k)[2]))
+    def test_interim_is_not_final(self):
+        k = copy.deepcopy(GOOD); k['axes']['bad']['interim'] = ['🔴']; rows, e, w = c.check(k)
+        self.assertEqual(('📌 for now', 4, []), (rows[8][3], len(w), e))
     def test_no_emoji_has_two_meanings(self):
         seen = {}
         for x in c.AXES:

@@ -14,4 +14,4 @@
   "problem":{"a":["🎯"],"why":"See the top of this case"},
   "solution":{"a":["📝"],"why":"Option C is an idea: mark as saved only what the server stored. Not built. PR 37 is built, but it causes this case"},
   "spec":{"a":["🤐"],"why":"It says nothing about this question. It does give the order of the steps, which PR 37 follows (quoted in the case file)","quote":{"file":"docs/ai/specs/form-statechart.md","text":"calls `fo/triggers :saved`, runs `on-saved` txn, marks form pristine"}},
-  "settles":{"a":["🧠"],"why":"\"No unsaved changes\" tells the user that what they see is stored. That holds whichever name the app wants to keep","avi":null}}}
+  "settles":{"a":["🧠"],"why":"\"No unsaved changes\" tells the user that what they see is stored. That holds whichever name the app wants to keep","avi":null,"interim":["🧠"]}}}

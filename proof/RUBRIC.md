@@ -29,6 +29,7 @@ Each question gets two checks:
 | ➖ | does not apply here. Needs a reason |
 | 🚧 | applies, but can't be checked yet. Needs a reason |
 | ⏳ | open: Avi has not decided |
+| 📌 | decided by Avi for now, not final. Never counts as passed |
 | ❓ | nobody answered. The sheet is rejected |
 
 ➖ and 🚧 are never counted as passed.

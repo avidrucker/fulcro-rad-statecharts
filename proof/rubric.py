@@ -2,7 +2,7 @@
 
 FACT: for each recorded step, whose name is on the screen and whose is in the database. A name belongs to somebody only
 if it is exactly the text that they wrote. DECISION: whose it should be, from decisions.json. It counts only once Avi
-has decided. Exit code: 0 all decided and met, 1 not met, 2 the data can't be judged, 3 waiting for Avi."""
+has decided. Exit code: 0 all decided and met, 1 not met, 2 the data can't be judged, 3 waiting for Avi, or only decided for now."""
 import json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 OWNER = {'user': '⌨️ user', 'app': '🧹 app', 'server': '🗄️ server'}
@@ -40,6 +40,7 @@ def judge(decision, fs):
         if not fs: raise CantJudge(f"{decision['id']}: no step to judge")
         silent = any(f[5].startswith('❌') for f in fs)
         met = lambda want: {'no': not silent, 'yes': True}[want]
+        if decision['avi'] is None and decision.get('interim'): return 'interim', met(decision['interim'])
         return ('waiting' if decision['avi'] is None else 'met' if met(decision['avi']) else 'not met'), met(decision['claude'])
     cases = [f for f in fs if f[0] == decision['story'] and f[1] != 'opened' and f[3] == 'no']
     if not cases: raise CantJudge(f"{decision['id']}: no step to judge")
@@ -57,9 +58,9 @@ def main(versions):
     print('\n## Decision: whose name should it be?\n\n| | Question | Claude (opinion) | Avi (decides) | ' + ' | '.join(versions) + ' |\n' + '|---' * (4 + len(versions)) + '|')
     for d in decisions:
         res = [judge(d, all_facts[v]) for v in versions]
-        text = {'not ours': lambda c: '➖', 'waiting': lambda c: '⏳ open. By Claude\'s opinion: ' + ('met' if c else 'not met'), 'met': lambda c: '👍 met', 'not met': lambda c: '👎 not met'}
-        print(f"| {d['id']} | {d['question']} | {OWNER.get(d['claude'], d['claude'])} | {'➖ not ours to decide: ' + d['not_ours'] if d.get('not_ours') else OWNER.get(d['avi'], d['avi']) if d['avi'] else '⏳ not decided'} | " + ' | '.join(text[r](c) for r, c in res) + ' |')
-        code = max(code, 3 if any(r == 'waiting' for r, _ in res) else 1 if any(r == 'not met' for r, _ in res) else 0)
+        text = {'interim': lambda c: '📌 interim: ' + ('met' if c else 'not met'), 'not ours': lambda c: '➖', 'waiting': lambda c: '⏳ open. By Claude\'s opinion: ' + ('met' if c else 'not met'), 'met': lambda c: '👍 met', 'not met': lambda c: '👎 not met'}
+        print(f"| {d['id']} | {d['question']} | {OWNER.get(d['claude'], d['claude'])} | {'➖ not ours to decide: ' + d['not_ours'] if d.get('not_ours') else OWNER.get(d['avi'], d['avi']) if d['avi'] else '📌 ' + d['interim'] + ', for now' if d.get('interim') else '⏳ not decided'} | " + ' | '.join(text[r](c) for r, c in res) + ' |')
+        code = max(code, 3 if any(r in ('waiting', 'interim') for r, _ in res) else 1 if any(r == 'not met' for r, _ in res) else 0)
     return code
 
 if __name__ == '__main__':
