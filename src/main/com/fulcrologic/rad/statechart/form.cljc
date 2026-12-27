@@ -1045,7 +1045,7 @@
 
 (defn attribute-changed-expr
   "Expression for handling field value changes."
-  [env data _event-name event-data]
+  [env data event-name event-data]
   (let [{:keys       [old-value form-key value form-ident]
          ::attr/keys [cardinality type qualified-key]} event-data
         form-class    (some-> form-key rc/registry-key->class)
@@ -1082,7 +1082,10 @@
         (log/error "Setting a ref-many attribute to incorrect type. Value should be a vector of idents:" qualified-key value))
       (when (and ref? (not many?) (some? value) (not (eql/ident? value)))
         (log/error "Setting a ref-one attribute to incorrect type. Value should an ident:" qualified-key value)))
-    (into base-ops (concat value-ops (or on-change-ops []) derive-ops))))
+    (into base-ops
+      (concat value-ops (or on-change-ops []) derive-ops
+        ;; PROTOTYPE: an edit that had to wait for the end of a save arrives here with another event.
+        [(fops/apply-action save-status/typed* (actor-ident data) path (not= :event/attribute-changed event-name))]))))
 
 (defn blur-expr
   "Expression for handling blur events. Calls the :on-blur trigger from sfo/triggers if defined.
@@ -1219,7 +1222,7 @@
 (defn undo-all-expr
   "Expression for undoing all form changes. Clears errors and restores pristine state."
   [_env data _event-name _event-data]
-  (undo-all-ops (actor-ident data)))
+  (conj (undo-all-ops (actor-ident data)) (fops/apply-action save-status/undone* (actor-ident data))))
 
 (defn prepare-leave-expr
   "Expression that prepares data for leaving a form. Stores the abandoned? flag."

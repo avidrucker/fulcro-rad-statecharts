@@ -16,6 +16,7 @@
    [com.fulcrologic.fulcro.networking.http-remote :as net]
    [com.fulcrologic.rad.application :as rad-app]
    [com.example.system :as sys]
+   [com.example.ui.demo-server :as demo-server]
    [com.example.ui.ui :refer [Root]]
    [taoensso.timbre :as log]))
 
@@ -37,11 +38,12 @@
                           js/fulcro_network_csrf_token))
          options       {:remotes
                         {:remote
-                         (net/fulcro-http-remote
-                           {:url                #?(:clj  (str "http://localhost:" port "/api")
-                                                   :cljs "/api")
-                            #?@(:clj [:http-driver (hd/make-http-kit-driver)])
-                            :request-middleware (secured-request-middleware {:csrf-token token})})}}
+                         (demo-server/with-demo-server
+                           (net/fulcro-http-remote
+                             {:url                #?(:clj  (str "http://localhost:" port "/api")
+                                                     :cljs "/api")
+                              #?@(:clj [:http-driver (hd/make-http-kit-driver)])
+                              :request-middleware (secured-request-middleware {:csrf-token token})}))}}
          spa #?(:cljs (rad-app/fulcro-rad-app options)
                 :clj   (h/build-test-app (merge options {:root-class Root})))]
      (reset! SPA spa)

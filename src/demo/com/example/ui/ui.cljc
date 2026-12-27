@@ -15,6 +15,7 @@
    [com.fulcrologic.rad.ids :refer [new-uuid]]
    [com.fulcrologic.rad.statechart.form :as form]
    [com.fulcrologic.rad.statechart.report :as report]
+   [com.fulcrologic.rad.statechart.save-status :as save-status]
    [com.fulcrologic.statecharts :as sc]
    [com.fulcrologic.statecharts.chart :refer [statechart]]
    [com.fulcrologic.statecharts.integration.fulcro :as scf]
@@ -109,7 +110,9 @@
 
           ;; Prototype, issue 50
           (nav-button "Two lights"
-            (fn [] (form/edit! this LightsForm (new-uuid 100))))
+            (fn []
+              (reset! save-status/keep-log? true)
+              (form/edit! this LightsForm (new-uuid 100))))
 
           (nav-button "Inventory"
             (fn [] (scr/route-to! this InventoryReport)))

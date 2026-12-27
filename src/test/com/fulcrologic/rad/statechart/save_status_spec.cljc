@@ -110,8 +110,10 @@
   (let [{:keys [front back]} (status/status (state env) ident)
         held       (form-name env), taken? (= @box held), same? (= held @db)
         missing?   (or (seq @requests) @unanswered?)
+        place      (first (status/places (state env) ident))
         unsaved?   (fs/dirty? (fns/ui->props (state env) LightsForm ident))]
     (cond-> #{}
+      (not= [@box held] ((juxt :box :form) place)) (conj :places)
       (not= taken? (= :green front)) (conj :front)
       (case back :green (not same?) :red same? :yellow (not missing?)) (conj :back)
       (and (not unsaved?) (not (and taken? same?))) (conj :today))))
@@ -197,8 +199,76 @@
     (after [:type-x :save :type-s]) => [:green :yellow "Saving. Your newest change is not saved yet."]
     "GIVEN the server's answer has the field, THEN it replaces the text in the box, and both lights are right"
     (after [:type-x :save :type-s :server-ok]) => [:green :green "Saved"]
-    "GIVEN the server's answer does not have the field, THEN the text stays, and counts as unsaved"
+    "GIVEN the server's answer does not have the field, THEN Fulcro empties it in the form, and the light says that the server has something else"
     (after [:type-x :save :type-s :server-ok-without-name]) => [:green :red "Unsaved changes"])
+  (reset! box-tells :chart))
+
+(defn row "The values in every place, after `path`." [path]
+  (dissoc (first (status/places (state (reduce step! (open!) path)) ident)) :path))
+
+(specification "For the inspector: where each value is"
+  (assertions
+    "GIVEN the user typed, THEN Undo and the server have the older value"
+    (row [:type-x]) => {:box "x" :form "x" :undo "s" :sent ::status/nothing :confirmed "s"}
+    "GIVEN an edit was lost during a save, THEN only the box has it"
+    (row [:type-x :save :type-s]) => {:box "s" :form "x" :undo "s" :sent "x" :confirmed "s"}
+    "GIVEN the server confirmed, THEN nothing is under way"
+    (row [:type-x :save :server-ok]) => {:box "x" :form "x" :undo "x" :sent ::status/nothing :confirmed "x"}
+    "GIVEN no answer came, THEN what was sent is still shown"
+    (row [:type-x :save :no-answer-but-stored]) => {:box "x" :form "x" :undo "s" :sent "x" :confirmed "s"})
+  (reset! box-tells :data)
+  (assertions
+    "GIVEN the server's answer does not have the field, THEN Undo goes back to nothing, and not to what the server has"
+    (row [:type-x :save :type-s :server-ok-without-name]) => {:box nil :form nil :undo nil :sent ::status/nothing :confirmed "x"})
+  (reset! box-tells :chart))
+
+(defn details "What the user could see, after `path`." [path]
+  ((juxt :light :paths :advice) (status/user-details (state (reduce step! (open!) path)) ident)))
+
+(specification "For the user: which fields, and what to do"
+  (assertions
+    "GIVEN all is saved, THEN there is nothing to say" (details []) => [:green [] nil]
+    "GIVEN the user typed" (details [:type-x]) => [:red [name-path] "Press Save to keep them."]
+    "GIVEN the save is on its way" (details [:type-x :save]) => [:yellow [name-path] "Please keep this page open."]
+    "GIVEN an edit was lost, THEN the worse light counts"
+    (details [:type-x :save :type-s]) => [:red [name-path] "The page shows text that will not be saved."]
+    "GIVEN the server refused" (details [:type-x :save :server-refuses]) => [:red [name-path] "Change it, and press Save again."]
+    "GIVEN no answer came" (details [:type-x :save :no-answer-but-stored]) => [:yellow [name-path] "Press Save again to make sure."]))
+
+(defn log "The log after `path`: what happened, the fields, other changed fields, and both lights." [path]
+  (reset! status/keep-log? true)
+  (try (mapv (juxt :what (comp #(mapv peek %) :paths) (comp #(mapv peek %) :also) :lights)
+         (get-in (state (reduce step! (open!) path)) (conj ident status/facts-key :log)))
+    (finally (reset! status/keep-log? false))))
+
+(specification "For the maintainer: the log"
+  (assertions
+    "CONTROL: GIVEN nobody asked for a log, THEN there is none"
+    (get-in (state (step! (open!) :type-x)) (conj ident status/facts-key :log)) => nil
+    "GIVEN an ordinary save, THEN each step is there, and typing on is one entry"
+    (log [:type-x :type-s :type-x :save :server-ok :undo])
+    => [[:loaded [] [] [:green :green]] [:typed [:lights/name] [] [:green :red]] [:sent [:lights/name] [] [:green :yellow]]
+        [:saved [:lights/name] [] [:green :green]] [:undone [] [] [:green :green]]]
+    "GIVEN a lost edit and a refusal"
+    (subvec (log [:type-x :save :type-s :server-refuses]) 3) => [[:lost [:lights/name] [] [:red :yellow]] [:refused [] [] [:red :red]]]
+    "GIVEN undo changes a field" (peek (log [:type-x :undo])) => [:undone [:lights/name] [] [:green :green]]
+    "GIVEN no answer" (peek (log [:type-x :save :no-answer-not-stored])) => [:no-answer [] [] [:green :yellow]])
+  (reset! after-save tidy)
+  (assertions
+    "GIVEN the app changes the name after a save, THEN the log says that it was the app"
+    (peek (log [:type-x :save :server-ok])) => [:app-wrote [:lights/name] [] [:green :red]])
+  (reset! after-save nil)
+  (reset! status/edits-during-save :hold)
+  (assertions
+    "GIVEN an edit that waits, THEN the log says when it came in"
+    (subvec (log [:type-x :save :type-s :server-ok]) 3)
+    => [[:held [:lights/name] [] [:yellow :yellow]] [:saved [:lights/name] [] [:yellow :green]] [:held-came-in [:lights/name] [] [:green :red]]])
+  (reset! status/edits-during-save :lose)
+  (reset! box-tells :data)
+  (assertions
+    "GIVEN a box that does not tell the chart, THEN the next entry says that something else changed"
+    (subvec (log [:type-x :save :type-s :server-refuses]) 1)
+    => [[:sent [:lights/name] [:lights/name] [:green :yellow]] [:refused [] [:lights/name] [:green :green]]])
   (reset! box-tells :chart))
 
 (specification "PROVE: GIVEN every sequence of 4 steps, WHEN the lights are compared with the box and the database"
