@@ -61,7 +61,8 @@ This file records facts. It has no rules. "Why" is Claude's reading of the cause
 - **True:** Tony has not confirmed any of it. "Clean" has two meanings here: "the save is done", and "the server has these values". They give opposite answers when the app changes a field after the save.
 - **Why:** PR 37 was built before we asked what "clean" should mean. Each round of research read only a part of the specs, and its result was stated too firmly.
 
-- **Later (Dec 27, issue 35):** Tony's `form-statechart.md` does give the order. Its table of the old form says for "saved": call the `:saved` trigger, run `on-saved`, mark the form pristine. Requirement 2 asks to preserve the old form's behaviors. PR 37 has that order for the trigger and the marking. We had used this spec in issues 28 and 30 and missed the table.
+- **Settled as far as the spec goes, in issue 30:** `form-statechart.md` requirement 2 asks to preserve the old form's behaviors, and its table of the old form gives the order: call the `:saved` trigger, run `on-saved`, mark the form pristine. PR 37 has that order for the trigger and the marking.
+- **And again (Dec 27, issue 35):** we "found" this a second time, and wrote on issues 25 and 28 that we had missed it. We had not: issue 30 already said it. The cause was starting from a summary instead of from our own notes. Both comments are corrected.
 
 ### W-8: "bug"
 
@@ -86,8 +87,13 @@ This file records facts. It has no rules. "Why" is Claude's reading of the cause
 ### W-11: one setup for almost all our unit tests (issue 33)
 
 - **What happened:** most of our unit tests use the same instant setup that caused W-1.
-- **Known now:** PRs 32 to 37, issues 7 and 8, and the dashboard part of issue 12 also show in a real browser.
-- **Not known yet:** the rest. Issue 33 ("Research: is a fake server good enough for our tests…") is open.
+- **Checked (Dec 27, issue 33):** the tests of PRs 32 to 37 and of issue 12 give the same result with real queues, check for check. The false bug of W-1 disappears there, so the queued setup does tell the difference.
+
+### W-12: almost a second false bug (issue 33)
+
+- **What happened:** with the real server, a refused save wiped what the user had typed. It looked like a serious bug in the library.
+- **True:** the demo's JVM test client counts a refusal as a success. The browser app doesn't. See concern C-4.
+- **Why it was caught:** the same case ran on both libraries in one setup, and both kept the text. So "real server" is not the same as "real app".
 
 ## Where each fix stands
 

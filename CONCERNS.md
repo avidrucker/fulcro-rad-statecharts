@@ -32,3 +32,12 @@ Agreement between the original RAD and the statecharts library is evidence. It i
 - **Tony's docs:** not checked yet
 - **Research, with a test that forces it:** issue 31 ("Research: a statechart event can stay unprocessed until another one is sent")
 - **Status:** open
+
+## C-4: The demo's test client counts a refused save as a success
+
+- **Logged:** 2026-12-27, seen on `rad-parity` 9ec570f
+- **What happens:** in the JVM demo tests, when the server refuses a save, the form drops what the user typed and says that nothing is unsaved.
+- **Who it affects:** tests only. The browser app is built with RAD's own check for form errors.
+- **Tony's spec:** says nothing about the test client
+- **Test and fix:** issue 38 ("The demo's test client counts a refused save as a success"), branch `fix/demo-client-refused-saves`
+- **Status:** open, not sent to Tony
