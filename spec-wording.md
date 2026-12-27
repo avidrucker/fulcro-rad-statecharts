@@ -23,7 +23,7 @@ For issue 35. Read on Dec 27 2026, `rad-parity` 9ec570f. **Drafts only. Nothing 
 > 4. mark the form pristine.
 
 - GIVEN a form whose `:saved` trigger empties the note, WHEN the save succeeds, THEN the form has no unsaved changes.
-- **Meets it?** Original: yes. Tony's code today: **no**. PR 37: yes for steps 2 and 4, which is what it changes.
+- **Meets it?** Original: yes. Tony's code today: **no**. PR 37: yes for steps 1, 2 and 4, read from its code and tested for 2 and 4. When exactly the `:on-saved` transaction of step 3 runs is not tested, in either version.
 - **Tony decides:** if the trigger fills in a new value, this order makes it look saved although the server never got it.
 
 ### 2. Coming back to a report: which value wins? (issue 12)
@@ -124,4 +124,4 @@ Issues 1 to 8 and our questions name the steps and the result. The weak spot is 
 
 1. **For our tickets, PRs and tests:** use MUST, MUST NOT, SHOULD and MAY in capitals for requirements, a numbered list where order matters, and one GIVEN / WHEN / THEN for each.
 2. **For Tony:** don't ask him to rewrite specs or adopt BCP 14. Send only the sentence behind a question, with its picture, and let him say yes, no, or which one.
-3. **Order:** first number 1. The spec already gives the order, so it is the easiest yes. Then 2 and 3. Then 4. Numbers 5 and 6 last, because they go further than the original.
+3. **Order:** first number 1. The spec already gives the order, so we expect it to be the easiest yes (our opinion). Then 2 and 3. Then 4. Numbers 5 and 6 last, because they go further than the original.
