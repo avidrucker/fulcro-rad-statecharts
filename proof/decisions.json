@@ -1,0 +1,6 @@
+[{"id": "D1",
+  "story": "tidy",
+  "question": "Once the form says \"no unsaved changes\", whose name should be in the database?",
+  "claude": "app",
+  "claude_why": "The app tidied the name on purpose, and the user was shown the tidy name. This is an opinion.",
+  "avi": null}]
