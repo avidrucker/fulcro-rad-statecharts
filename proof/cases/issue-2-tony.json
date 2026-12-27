@@ -51,7 +51,7 @@
     "text": "Incremental `cache-expired?` uses `boolean`, like the standard chart."
    },
    "confidence": 4,
-   "doubt": "The requirement is about another kind of report, and only mentions this one"
+   "doubt": "The requirement is about incrementally loaded reports and takes the standard report as the example to follow. The help text of the original RAD says the opposite: any answer but nil is used. So this may be an oversight"
   },
   "original": {
    "a": [

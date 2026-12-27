@@ -92,7 +92,7 @@
     "text": "Preserve all existing form behaviors: load, create, edit, save, undo, cancel, route guarding, subform add/delete, dirty tracking"
    },
    "confidence": 4,
-   "doubt": "The rule says all existing form behaviors, and names dirty tracking. It does not name this very case"
+   "doubt": "The rule says all existing form behaviors, and names dirty tracking, but not this very case. His later review (review-forms.md) calls the saved event \"Works except URL\", and does not mention the other order"
   },
   "original": {
    "a": [

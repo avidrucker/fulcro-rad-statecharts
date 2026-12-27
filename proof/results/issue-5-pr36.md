@@ -1,15 +1,14 @@
 # Issue 5, with PR 36
 
-## 🔴 FAIL: 25% green
+## 🟡 NEEDS A HUMAN: 25% green
 
-2 green, 2 red, 4 open.
+2 green, 1 red, 5 open.
 
-- ❗ Does it follow the spec? 🙅 no, it goes against it. Tony's spec says what the library should do
 
 **Next steps, most important first:**
 
-1. ❗ **Does it follow the spec?** Now: 🙅 no, it goes against it. 🔧 Fix the code. This version fails until then. Wanted: Tony's spec.
-2. ❗ **After coming back, do the rows fit the filter and the page on the screen?** Now: ✅ yes. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi, or Tony. So far: Nobody wrote this down for coming back to a report.
+1. ❗ **After coming back, do the rows fit the filter and the page on the screen?** Now: ✅ yes. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi, or Tony. So far: Nobody wrote this down for coming back to a report.
+2. ❗ **Does it follow the spec?** Now: 🤐 the spec says nothing. 💬 Ask a person what the code should do. Build nothing yet. Whom: Tony. So far: Tony's spec.
 3. 💡 **After coming back, is the user's filter still there?** Now: ✅ yes. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi, or Tony. So far: Reports keep it. For dashboards, see "Does it follow the spec?".
 4. 💡 **Is it the library's job?** Now: 📚 library. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
 5. 💡 **What settles it?** Now: 🧠 it makes the most sense, with the reason written down. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
@@ -28,7 +27,7 @@
 | ➖ | 💡 | If the app says to keep the rows, are they kept? | ➖ does not apply |  | From the recorded runs | ➖ Skip the question |  |
 | 🟢 | ❗ | Is there a clear problem statement? | 🎯 yes: steps, what happens, what was expected | 4/5 | See above. **Doubt:** Claude wrote what was expected. Nobody else has confirmed it | ✅ Nothing to do |  |
 | 🟢 | 💡 | Is there a concrete solution? | 🔧 built and tested | 5/5 | PR 36 | ✅ Nothing to do |  |
-| 🔴 | ❗ | Does it follow the spec? | 🙅 no, it goes against it | 4/5 | Coming back fills in the filters anew. PR 36 keeps the typed value. **Doubt:** The spec's example fills in values from the link, the history or the default, and not from the screen. No sentence says that a typed value must go | 🔧 Fix the code. This version fails until then |  |
+| 🟡 | ❗ | Does it follow the spec? | 🤐 the spec says nothing | 4/5 | No requirement says what happens to a typed filter. rp-05 requirement 1 asks for a test of coming back to a dashboard, without saying what must be there. container-statechart.md has a comment in an example, "re-initialize params". For reports, his code and the original use that same step, and there it keeps the typed value. **Doubt:** The example in container-statechart.md, taken by itself, points to the default | 💬 Ask a person what the code should do. Build nothing yet |  |
 | 🔴 | 💡 | Does the original RAD do the same? | 🔀 no, something else | 4/5 | The original's container never looks at the value on the screen. **Doubt:** Read in the code of fulcro-rad 1.6.24, not run | ⚖️ Fix it, or accept it and write down why |  |
 | 🟡 | 💡 | Is it the library's job? | 📚 library | 3/5 | The app has no part in it. **Doubt:** It is an opinion about how the work is divided | 💬 Ask a person what the code should do. Build nothing yet | ⏳ Avi has not decided |
 | 🟡 | 💡 | What settles it? | 🧠 it makes the most sense, with the reason written down | 3/5 | A report outside a dashboard keeps it. **Doubt:** Avi has not looked at this case yet | 💬 Ask a person what the code should do. Build nothing yet | ⏳ Avi has not decided |

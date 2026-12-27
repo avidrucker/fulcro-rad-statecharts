@@ -43,15 +43,11 @@
   },
   "spec": {
    "a": [
-    "📜"
+    "🤐"
    ],
-   "why": "Coming back fills in the filters anew",
-   "quote": {
-    "file": "docs/ai/specs/container-statechart.md",
-    "text": "Resume: re-initialize params and resume children"
-   },
+   "why": "No requirement says what happens to a typed filter. rp-05 requirement 1 asks for a test of coming back to a dashboard, without saying what must be there. container-statechart.md has a comment in an example, \"re-initialize params\". For reports, his code and the original use that same step, and there it keeps the typed value",
    "confidence": 4,
-   "doubt": "The spec's example fills in values from the link, the history or the default, and not from the screen. No sentence says that a typed value must go"
+   "doubt": "The example in container-statechart.md, taken by itself, points to the default"
   },
   "original": {
    "a": [

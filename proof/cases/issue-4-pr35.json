@@ -46,9 +46,9 @@
    "a": [
     "🤐"
    ],
-   "why": "rp-04 requirement 6 empties the pages for Run. Coming back is not mentioned",
+   "why": "rp-04 requirement 6 empties the pages for Run, with a test that a stale page isn't shown. Coming back is not mentioned there. His review of reports (review-reports.md) lists coming back as \"parity\", so as nothing to repair",
    "confidence": 4,
-   "doubt": "Found by searching the specs for the words, so another wording could have been missed"
+   "doubt": "A review is not a requirement, but it shows that he saw this step and reported no problem"
   },
   "original": {
    "a": [
