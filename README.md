@@ -10,7 +10,7 @@ Notes on all 16 issues and all 22 PRs of `fulcrologic/fulcro-rad-statecharts`, o
 2. **He has used original RAD as the measure.** He dropped report triggers because "upstream never had report triggers" (rp-10 requirement 7, commit c5530b9). Issues 1, 3, 4, 8, 9, 12, 29 and 30 all call something wrong because the original did it and this version does not.
 3. **This does not settle our questions by itself.** None of these pages discusses the exact cases in our questions. Where a spec says something different from the original, as rp-10 requirement 12 does for PR 33, the spec is more specific.
 4. **Issues 1 to 13 were written by an AI agent** (his comment on issue 12). He reviewed the PRs that came from them. Issues 29 and 30 came later; the pages don't say how they were written.
-5. **A report ignores the unmount event from its dashboard.** The test files and `critique-consolidated.md` (S3) list this as known. It may be connected to our issue 12, where a dashboard's reports keep the values of the first link. We have not tested that connection.
+5. **A report ignores the unmount event from its dashboard**, and that is settled: rp-05 requirement 6 removes the event, because the original never had it and the reports should stay alive for coming back.
 6. **Reports keep `rstate` for their routes on purpose**, "for caching and resume parity" (rp-04).
 
 ## What he asks of tests, from his reviews
