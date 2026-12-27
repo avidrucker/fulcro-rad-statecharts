@@ -1,0 +1,13 @@
+[{"id":"truth","q":"Whose truth is it?","a":{"⌨️":"the user typed it","🧹":"the app tidied it","🗄️":"the server had it"},"avi":false},
+ {"id":"agree","q":"Do the screen and the database agree?","a":{"✅":"same","⚠️":"differ, and the form says so","❌":"differ, and nothing says so"},"avi":false},
+ {"id":"job","q":"Is it the library's job?","a":{"📚":"library","🧩":"app"},"avi":true},
+ {"id":"can","q":"Can the library do it today?","a":{"💪":"yes","🚫":"no"},"avi":false},
+ {"id":"where","q":"Where does it matter?","a":{"🖥️":"front end","☁️":"back end","🤝":"both","⚪":"neither"},"avi":true},
+ {"id":"who","q":"Who chooses the behavior?","a":{"🏛️":"fixed by the library","🎛️":"an option","🚪":"an escape hatch"},"avi":false},
+ {"id":"when","q":"When does it happen?","a":{"⏪":"before the save","▶️":"during it","⏩":"after it"},"avi":false},
+ {"id":"original","q":"What does the original RAD do?","a":{"🟰":"the same","🔀":"something else"},"avi":false},
+ {"id":"bad","q":"How bad is it when it goes wrong?","a":{"🔴":"lost data","🟠":"false warning","🟡":"looks only"},"avi":true},
+ {"id":"problem","q":"Is there a clear problem statement?","a":{"🎯":"yes: steps, what happens, what was expected","🌫️":"no"},"avi":false},
+ {"id":"solution","q":"Is there a concrete solution?","a":{"🔧":"built and tested","📝":"only described","🕳️":"none"},"avi":false},
+ {"id":"spec","q":"Does the spec say it?","a":{"📜":"yes","🤐":"it says nothing","⚔️":"it contradicts itself"},"avi":false,"quote_for":"📜"},
+ {"id":"settles","q":"What settles it?","a":{"📜":"the spec","🧑‍💼":"whoever owns the product","🧠":"it makes the most sense, with the reason written down"},"avi":true}]

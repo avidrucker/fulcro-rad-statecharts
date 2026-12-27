@@ -20,6 +20,14 @@ class T(unittest.TestCase):
     def test_the_decision_changes_the_result(self):
         self.assertEqual(['met', 'not met'], [r.judge(decided('app'), r.facts(v))[0] for v in ('tony', 'pr37')])
         self.assertEqual(['not met', 'met'], [r.judge(decided('user'), r.facts(v))[0] for v in ('tony', 'pr37')])
+    def test_silent_difference(self):
+        d = {'id': 'D', 'rule': 'no silent difference', 'question': '', 'claude': 'no', 'avi': None}
+        self.assertEqual([('waiting', True), ('waiting', False)], [r.judge(d, r.facts(v)) for v in ('tony', 'pr37')])
+        self.assertEqual(['met', 'not met'], [r.judge({**d, 'avi': 'no'}, r.facts(v))[0] for v in ('tony', 'pr37')])
+        self.assertEqual(['met', 'met'], [r.judge({**d, 'avi': 'yes'}, r.facts(v))[0] for v in ('tony', 'pr37')])
+        with self.assertRaises(r.CantJudge): r.judge(d, [])
+    def test_not_ours_is_not_a_pass(self):
+        self.assertEqual('not ours', r.judge({**D, 'not_ours': 'why'}, r.facts('tony'))[0])
     def test_nothing_to_judge_is_not_a_pass(self):
         with self.assertRaises(r.CantJudge): r.judge(D, [])
     def test_ways_that_differ_are_rejected(self):

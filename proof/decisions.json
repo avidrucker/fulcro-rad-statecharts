@@ -1,6 +1,18 @@
-[{"id": "D1",
+[
+ {
+  "id": "D1",
   "story": "tidy",
   "question": "Once the form says \"no unsaved changes\", whose name should be in the database?",
   "claude": "app",
-  "claude_why": "The app tidied the name on purpose, and the user was shown the tidy name. This is an opinion.",
-  "avi": null}]
+  "not_ours": "Whoever builds the app chooses this. The library can't know which name the app wants to keep.",
+  "avi": null
+ },
+ {
+  "id": "D2",
+  "rule": "no silent difference",
+  "question": "May the form say \"no unsaved changes\" while the screen and the database show different names?",
+  "claude": "no",
+  "claude_why": "\"No unsaved changes\" tells the user that what they see is stored. If it isn't, they lose something without a warning. This holds whichever name the app wants to keep.",
+  "avi": null
+ }
+]

@@ -34,7 +34,13 @@ def facts(version):
     return per_way[0]
 
 def judge(decision, fs):
-    """Steps of the decision's story, after a save, where the form claims that everything is saved."""
+    """D1 kind: the steps of one story, after a save, where the form claims that everything is saved. Rule kind: all steps."""
+    if decision.get('not_ours'): return 'not ours', None
+    if decision.get('rule') == 'no silent difference':
+        if not fs: raise CantJudge(f"{decision['id']}: no step to judge")
+        silent = any(f[5].startswith('❌') for f in fs)
+        met = lambda want: {'no': not silent, 'yes': True}[want]
+        return ('waiting' if decision['avi'] is None else 'met' if met(decision['avi']) else 'not met'), met(decision['claude'])
     cases = [f for f in fs if f[0] == decision['story'] and f[1] != 'opened' and f[3] == 'no']
     if not cases: raise CantJudge(f"{decision['id']}: no step to judge")
     met = lambda want: all(f[4] == want for f in cases)
@@ -51,8 +57,8 @@ def main(versions):
     print('\n## Decision: whose name should it be?\n\n| | Question | Claude (opinion) | Avi (decides) | ' + ' | '.join(versions) + ' |\n' + '|---' * (4 + len(versions)) + '|')
     for d in decisions:
         res = [judge(d, all_facts[v]) for v in versions]
-        text = {'waiting': lambda c: '⏳ open. By Claude\'s opinion: ' + ('met' if c else 'not met'), 'met': lambda c: '👍 met', 'not met': lambda c: '👎 not met'}
-        print(f"| {d['id']} | {d['question']} | {OWNER[d['claude']]} | {OWNER[d['avi']] if d['avi'] else '⏳ not decided'} | " + ' | '.join(text[r](c) for r, c in res) + ' |')
+        text = {'not ours': lambda c: '➖', 'waiting': lambda c: '⏳ open. By Claude\'s opinion: ' + ('met' if c else 'not met'), 'met': lambda c: '👍 met', 'not met': lambda c: '👎 not met'}
+        print(f"| {d['id']} | {d['question']} | {OWNER.get(d['claude'], d['claude'])} | {'➖ not ours to decide: ' + d['not_ours'] if d.get('not_ours') else OWNER.get(d['avi'], d['avi']) if d['avi'] else '⏳ not decided'} | " + ' | '.join(text[r](c) for r, c in res) + ' |')
         code = max(code, 3 if any(r == 'waiting' for r, _ in res) else 1 if any(r == 'not met' for r, _ in res) else 0)
     return code
 
