@@ -1,11 +1,11 @@
-{"thresholds": {"draft": true, "clear": 80, "fail": 50, "sure": 3},
+{"thresholds": {"draft": true, "clear": 80, "fail": 50, "sure": 3, "sure_strict": 4},
  "confidence": {"5":"a run or a script shows exactly this","4":"a run or a text shows something very close to it","3":"it follows from a text or a run, by reasoning","2":"a weak sign","1":"a guess"},
  "axes": [
  {"id":"agree","q":"When something on the screen is not stored, does the form say so?","a":{"✅":"everything is stored","⚠️":"yes, it says so","❌":"no, nothing says so"},"green":["✅","⚠️"],"red":["❌"],"computed":true,"strict":true,"strict_why":"The user loses something without a warning"},
  {"id":"warn","q":"Is there a false warning, when everything is stored?","a":{"🔕":"no","🔔":"yes"},"green":["🔕"],"red":["🔔"],"computed":true},
  {"id":"problem","q":"Is there a clear problem statement?","a":{"🎯":"yes: steps, what happens, what was expected","🌫️":"no"},"green":["🎯"],"red":["🌫️"],"strict":true,"strict_why":"Without it, nobody can tell whether a fix is right"},
  {"id":"solution","q":"Is there a concrete solution?","a":{"🔧":"built and tested","📝":"only described","🕳️":"none"},"green":["🔧"],"red":["🕳️"]},
- {"id":"spec","q":"Does it follow the spec?","a":{"📜":"yes","🙅":"no, it goes against it","🤐":"the spec says nothing","⚔️":"the spec contradicts itself"},"green":["📜"],"red":["🙅"],"quote_for":["📜","🙅"]},
+ {"id":"spec","q":"Does it follow the spec?","a":{"📜":"yes","🙅":"no, it goes against it","🤐":"the spec says nothing","⚔️":"the spec contradicts itself"},"green":["📜"],"red":["🙅"],"strict":true,"strict_why":"Tony's spec says what the library should do","quote_for":["📜","🙅"]},
  {"id":"original","q":"Does the original RAD do the same?","a":{"🟰":"yes","🔀":"no, something else"},"green":["🟰"],"red":[]},
  {"id":"job","q":"Is it the library's job?","a":{"📚":"library","🧩":"app"},"green":["📚"],"red":["🧩"],"avi":true},
  {"id":"settles","q":"What settles it?","a":{"📜":"the spec","🧑‍💼":"whoever owns the product","🧠":"it makes the most sense, with the reason written down"},"green":["📜","🧑‍💼","🧠"],"red":[],"avi":true},

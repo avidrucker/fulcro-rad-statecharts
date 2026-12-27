@@ -1,6 +1,6 @@
 """Checks facts.py and case.py themselves. Needs the results of `tony` and `pr37`. Run: python3 proof/test_team_axes.py"""
 import copy, json, unittest
-import case as c, facts as f
+import case as c, facts as f, tree as t
 ROWS = {w: f.read('tony', w) for w in f.WAYS}; CASE = json.loads((c.here / 'cases/issue-6-tony.json').read_text()); TONY = f.computed('tony')
 S = f.STORIES
 def spoiled(way, change):
@@ -8,7 +8,7 @@ def spoiled(way, change):
 def look(story, screen, unsaved, stored, field='password'): return f.words([[story, 'x', field, screen, unsaved, stored]])[story, 'x']['word']
 def errors(change):
     k = copy.deepcopy(CASE); change(k); return c.check(k, TONY)[1]
-def row(light, strict=False, q='Q'): return {'q': q, 'a': 'A', 'strict': strict, 'strict_why': 'W', 'light': light, 'note': '', 'sure': 5, 'doubt': ''}
+def row(light, strict=False, q='Q'): return {'q': q, 'a': 'A', 'strict': strict, 'strict_why': 'W', 'light': light, 'note': '', 'sure': 5, 'doubt': '', 'step': None}
 class Facts(unittest.TestCase):
     def test_owner(self):
         self.assertEqual(['user', 'app', 'server', None, None], [f.owner(S['tidy'], 'name', v) for v in ('  Sally Ann ', 'Sally Ann', 'Sally', 'Sal', None)])
@@ -40,18 +40,39 @@ class Sheet(unittest.TestCase):
                          'must not be typed': lambda k: k['axes'].update(agree={'a': ['✅'], 'why': 'trust me'}), 'being strict': lambda k: k.update(strict={'agree': {'strict': False}})}.items():
             with self.subTest(text): e = errors(ch); self.assertEqual(1, len(e), e); self.assertIn(text, e[0])
     def test_a_quote_is_needed(self): self.assertEqual(1, len(errors(lambda k: k['axes']['spec'].pop('quote'))))
-    def test_avis_answer(self):
-        x = {'id': 'job', 'avi': True, 'green': ['📚'], 'red': ['🧩']}
-        self.assertEqual(['open', 'open', 'green', 'red', 'skip', 'open'], [c.light(x, {'confidence': 5, **g}) for g in [{'a': ['📚']}, {'a': ['📚'], 'interim': ['📚']}, {'a': ['📚'], 'avi': ['📚']}, {'a': ['📚'], 'avi': ['🧩']}, {'a': ['➖']}, {'a': ['🚧']}]])
     def test_confidence_must_be_1_to_5(self):
         for n in (0, 6, None, '5', 4.5, True):
             with self.subTest(n): self.assertEqual(1, len(errors(lambda k: k['axes']['solution'].update(confidence=n))))
     def test_a_doubt_must_be_named(self): self.assertEqual(1, len(errors(lambda k: k['axes']['spec'].pop('doubt'))))
-    def test_an_unsure_answer_is_open_whatever_it_says(self):
-        x = {'id': 'spec', 'green': ['📜'], 'red': ['🙅']}
-        for a, sure in (('📜', 'green'), ('🙅', 'red')): self.assertEqual(['open', 'open', sure, sure, sure], [c.light(x, {'a': [a], 'confidence': n}, 3) for n in (1, 2, 3, 4, 5)])
-    def test_avis_decision_counts_whatever_the_confidence(self):
-        self.assertEqual('green', c.light({'id': 'job', 'avi': True, 'green': ['📚'], 'red': []}, {'a': ['📚'], 'avi': ['📚'], 'confidence': 1}, 3))
+    def test_unsure_must_say_what_is_missing(self):
+        for ch in (lambda a: a.pop('missing'), lambda a: a.update(missing='luck'), lambda a: a.pop('ask')):
+            e = errors(lambda k: ch(k['axes']['spec'])); self.assertEqual(1, len(e), e); self.assertIn('what is missing', e[0])
+class Tree(unittest.TestCase):
+    def test_every_path_ends_in_one_step_and_nothing_is_unused(self):
+        steps, asked = set(), set()
+        def go(at):
+            if at in t.STEPS: steps.add(at); return
+            asked.add(at); [go(to) for to in t.TREE[at][1].values()]
+        go('applies'); self.assertEqual((set(t.STEPS), set(t.TREE)), (steps, asked))
+    def step(self, a='yes', n=5, strict=True, **g):
+        x = {'green': ['yes'], 'red': ['no'], **({'avi': True} if 'opinion' in g else {})}
+        return t.walk(c.questions(x, {'a': [a], 'confidence': n, 'missing': 'meaning', **g}, strict, {'sure': 3, 'sure_strict': 4}))[0]
+    def test_answer_and_confidence(self):
+        """Avi's cases: a sure yes, a sure no, and an answer that we are not sure of."""
+        for strict, limit in ((True, 4), (False, 3)):
+            for n in range(1, 6):
+                with self.subTest((strict, n)):
+                    self.assertEqual(['DONE', 'FIX' if strict else 'WEIGH', 'ACCEPT'] if n >= limit else ['ASK'] * 3, [self.step(a, n, strict) for a in ('yes', 'no', 'other')])
+                    if n < limit: self.assertEqual(['TEST', 'TEST'], [self.step(a, n, strict, missing='data') for a in ('yes', 'no')])
+    def test_the_drawing_in_the_readme_is_up_to_date(self): self.assertIn(t.mermaid(), (c.here / 'README.md').read_text())
+    def test_no_answer(self): self.assertEqual(['SKIP', 'TEST'], [self.step(a, 0) for a in '➖🚧'])
+    def test_opinions(self):
+        self.assertEqual(['ASK_AVI', 'ASK_AVI', 'DONE', 'FIX'], [self.step(n=1, opinion=1, **g) for g in ({}, {'interim': ['yes']}, {'avi': ['yes']}, {'avi': ['no']})])
+        self.assertEqual('WEIGH', self.step(strict=False, opinion=1, avi=['no']))
+    def test_order_of_the_next_steps(self):
+        r = lambda s, strict: {'q': s + str(strict), 'a': 'A', 'strict': strict, 'step': s, 'sure': 3, 'doubt': '', 'ask': ''}
+        got = c.next_steps([r('DONE', True), r('ACCEPT', False), r('ASK', True), r('WEIGH', False), r('TEST', False), r('FIX', True)], ['bad'])
+        self.assertIn('Repair', got[0]); self.assertEqual(['FIXTrue', 'ASKTrue', 'TESTFalse', 'ACCEPTFalse', 'WEIGHFalse'], [g.split('**')[1] for g in got[1:]])
 class Score(unittest.TestCase):
     def of(self, g, r, o, strict=None, bad=[]): return c.score([row('green')] * g + [row('red')] * r + [row('open')] * o + ([row(strict, True)] if strict else []), bad, {'clear': 80, 'fail': 50, 'sure': 3})[:2]
     def test_results(self):

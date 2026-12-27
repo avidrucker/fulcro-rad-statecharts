@@ -92,7 +92,9 @@
     "text": "Preserve all existing form behaviors: load, create, edit, save, undo, cancel, route guarding, subform add/delete, dirty tracking"
    },
    "confidence": 3,
-   "doubt": "The rule names dirty tracking, but not this case. Tony's own code does it the other way, and he has not said why"
+   "doubt": "The rule names dirty tracking, but not this case. Tony's own code does it the other way, and he has not said why",
+   "missing": "meaning",
+   "ask": "Tony. Does \"preserve dirty tracking\" also cover a field that the app changes after a save?"
   },
   "original": {
    "a": [
