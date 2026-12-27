@@ -10,13 +10,12 @@ import facts, tree
 here = Path(__file__).resolve().parent; CONFIG = json.loads((here / 'axes.json').read_text()); SKIP = {'➖': 'does not apply', '🚧': "applies, can't be checked yet"}
 
 def questions(x, g, strict, limits=CONFIG['thresholds']):
-    """The answers to the questions of the decision tree, for one item."""
-    a = g['a'][0]
-    return {'applies': 'no' if a == '➖' else 'yes', 'known': 'no' if a == '🚧' else 'yes', 'whose': 'yes' if x.get('avi') else 'no',
-            'decided': 'not finally' if not g.get('avi') else 'agrees' if g['avi'] == g['a'] else 'disagrees',
-            'sure': 'yes' if g['confidence'] >= limits['sure_strict' if strict else 'sure'] else 'no',
-            'missing': {'data': 'data', 'meaning': 'what the data means'}.get(g.get('missing')),
-            'good': 'yes' if a in x['green'] else 'no' if a in x['red'] else "can't say", 'strict': 'yes' if strict else 'no'}
+    """The answers to the questions of the decision tree, for one item. Nobody types them: they follow from the axis,
+    the answer and its confidence. For an axis that Avi decides, the wanted behavior is defined once he has decided."""
+    a, yes = g['a'][0], lambda b: 'yes' if b else 'no'
+    defined = bool(g.get('avi')) if x.get('avi') else a not in x.get('undefined', []) and a != '🚧' and x['wanted']['final']
+    return {'applies': yes(a != '➖'), 'code': yes(x['code']), 'today': yes(g['confidence'] >= limits['sure_strict' if strict else 'sure']),
+            'defined': yes(defined), 'good': yes(g['avi'] == g['a'] if x.get('avi') and g.get('avi') else a in x['green']), 'strict': yes(strict)}
 
 def check(case, computed, config=CONFIG):
     rows, errors = [], []
@@ -40,13 +39,12 @@ def check(case, computed, config=CONFIG):
         s = case.get('strict', {}).get(x['id']); strict, why = (s['strict'], s.get('why', '')) if s else (x.get('strict', False), x.get('strict_why', ''))
         if (s or strict) and not why.strip(): err('has no reason for being strict or not')
         if 'green' in x:
-            asked = questions(x, g, strict)
-            if asked['applies'] == asked['known'] == 'yes' and asked['whose'] == asked['sure'] == 'no' and (not asked['missing'] or g['missing'] == 'meaning' and not g.get('ask', '').strip()):
-                err('is not sure enough, so it needs to say what is missing: data, or its meaning and whom to ask'); continue
-            step = tree.walk(asked)[0]
+            step = tree.walk(questions(x, g, strict))[0]
+            w = x['wanted'].get('quote')
+            if w and w['text'] not in (here.parent / w['file']).read_text(): err('has a wanted behavior whose quote is not in the file')
         else: step = None
         note = '' if not x.get('avi') else '👍 Avi agrees' if g.get('avi') == g['a'] else f"👎 Avi says {g['avi'][0]}" if g.get('avi') else '📌 Avi: for now' if g.get('interim') == g['a'] else '⏳ Avi has not decided'
-        rows.append({'q': x['q'], 'a': f"{g['a'][0]} {names[g['a'][0]]}", 'why': g.get('why', ''), 'strict': strict, 'strict_why': why, 'light': tree.STEPS[step][1] if step else 'info', 'step': step, 'ask': g.get('ask', ''), 'note': note, 'sure': n, 'doubt': g.get('doubt', '')})
+        rows.append({'q': x['q'], 'a': f"{g['a'][0]} {names[g['a'][0]]}", 'why': g.get('why', ''), 'strict': strict, 'strict_why': why, 'light': tree.STEPS[step][1] if step else 'info', 'step': step, 'ask': x.get('wanted', {}).get('ask', 'Avi'), 'by': x.get('wanted', {}).get('by', ''), 'note': note, 'sure': n, 'doubt': g.get('doubt', '')})
     for k in case['axes'].keys() - {x['id'] for x in config['axes']}: errors.append(f'{k} is not an axis')
     return rows, errors
 
@@ -64,8 +62,8 @@ def next_steps(rows, distrust):
     """What to do, most important first: strict items before the others, then in the order of tree.STEPS."""
     todo = ["🧰 Repair the test setup first. Until then, nothing here counts"] if distrust else []
     for r in sorted((r for r in rows if r['step'] not in (None, 'DONE', 'SKIP')), key=lambda r: (not r['strict'], list(tree.STEPS).index(r['step']))):
-        doubt = f" We say \"{r['a']}\" with {r['sure']}/5. {r['doubt']}" if r['step'] in ('ASK', 'TEST') and r['sure'] else f" Now: {r['a']}"
-        todo.append(f"{'❗' if r['strict'] else '💡'} **{r['q']}** {tree.STEPS[r['step']][0]}{': ' + r['ask'] if r['step'] == 'ASK' else '.'}{doubt}")
+        why = {'ASK': f"Whom: {r['ask']}. So far: {r['by']}.", 'TEST': f"We are {r['sure']}/5 sure. {r['doubt']}."}.get(r['step'], f"Wanted: {r['by']}.")
+        todo.append(f"{'❗' if r['strict'] else '💡'} **{r['q']}** Now: {r['a']}. {tree.STEPS[r['step']][0]}. {why}")
     return todo
 TITLE = {'clear': '🟢 CLEAR', 'human': '🟡 NEEDS A HUMAN', 'fail': '🔴 FAIL'}
 

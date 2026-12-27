@@ -91,10 +91,8 @@
     "file": "docs/ai/specs/form-statechart.md",
     "text": "Preserve all existing form behaviors: load, create, edit, save, undo, cancel, route guarding, subform add/delete, dirty tracking"
    },
-   "confidence": 3,
-   "doubt": "The rule names dirty tracking, but not this case. Tony's own code does it the other way, and he has not said why",
-   "missing": "meaning",
-   "ask": "Tony. Does \"preserve dirty tracking\" also cover a field that the app changes after a save?"
+   "confidence": 4,
+   "doubt": "The rule says all existing form behaviors, and names dirty tracking. It does not name this very case"
   },
   "original": {
    "a": [

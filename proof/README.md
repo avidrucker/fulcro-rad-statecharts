@@ -18,7 +18,7 @@ Tools that handle every bug and missing feature the same way. Not part of the li
 - **Strict ❗** now: "When something on the screen is not stored, does the form say so?", "Is there a clear problem statement?" and "Does it follow the spec?". Everything else is nice to have 💡. A case can change this, with a reason.
 - **Confidence**, 1 to 5, stands next to each answer. The answer itself stays a plain yes or no.
   - 5: a run or a script shows exactly this. 4: something very close to it. 3: it follows by reasoning. 2: a weak sign. 1: a guess.
-  - A strict item needs a 4, the others a 3. Below that, the answer counts as open, whether it says yes or no. It must say what is missing: data, or what the data means and whom to ask.
+  - A strict item needs a 4, the others a 3. Below that, the next step is a test, whether the answer says yes or no.
   - Anything under 5 must say what the doubt is. What the script works out from the runs is always a 5.
   - Once Avi has decided an item, his decision counts, whatever the confidence.
 - The percentages, the axes and their answers are in `axes.json`.
@@ -30,57 +30,51 @@ Tools that handle every bug and missing feature the same way. Not part of the li
 
 ## The decision tree: what to do next
 
-It runs for each item. `tree.py` holds it, and the scripts and this drawing both come from there.
+It runs for each question on the sheet of a case. `tree.py` holds it, and the scripts and this drawing both come from there.
 
 ```mermaid
 flowchart TD
-  applies(["Does the item apply here?"])
+  start["We check one version of the code with one question at a time. Example: Does PR 37 follow Tony's spec?"]
+  start --> applies
+  applies(["Does this question make sense for this bug or feature?"])
   applies -->|"no"| SKIP
-  applies -->|"yes"| known
-  known(["Is there an answer?"])
-  known -->|"no"| TEST
-  known -->|"yes"| whose
-  whose(["Is it a matter of opinion?"])
-  whose -->|"yes"| decided
-  whose -->|"no"| sure
-  decided(["Has Avi decided?"])
-  decided -->|"not finally"| ASK_AVI
-  decided -->|"agrees"| DONE
-  decided -->|"disagrees"| strict
-  sure(["Are we sure enough? Strict items need 4, others 3"])
-  sure -->|"yes"| good
-  sure -->|"no"| missing
-  missing(["What is missing?"])
-  missing -->|"data"| TEST
-  missing -->|"what the data means"| ASK
-  good(["Is the answer good?"])
+  applies -->|"yes"| code
+  code(["Do we need to know what the code does to answer it?"])
+  code -->|"yes"| today
+  code -->|"no"| defined
+  today(["Do we know what the code does today? At least 4 of 5 sure if it is a strict requirement, 3 of 5 if not"])
+  today -->|"no"| TEST
+  today -->|"yes"| defined
+  defined(["Is it written down or decided what the code should do?"])
+  defined -->|"no"| ASK
+  defined -->|"yes"| good
+  good(["Does the code do that?"])
   good -->|"yes"| DONE
   good -->|"no"| strict
-  good -->|"can't say"| ACCEPT
-  strict(["Is the item strict?"])
+  strict(["Is it a strict requirement?"])
   strict -->|"yes"| FIX
   strict -->|"no"| WEIGH
-  FIX["🔧 Fix it. The case fails until then"]
-  TEST["🔬 Get the data: run a test, or look it up"]
-  ASK["💬 Ask the person who knows what it means"]
-  ASK_AVI["🙋 Avi decides"]
-  ACCEPT["🙋 Avi decides whether this is acceptable"]
+  FIX["🔧 Fix the code. This version fails until then"]
+  TEST["🔬 Run a test to find out"]
+  ASK["💬 Ask a person what the code should do"]
   WEIGH["⚖️ Fix it, or accept it and write down why"]
   DONE["✅ Nothing to do"]
-  SKIP["➖ Nothing to do, does not apply"]
+  SKIP["➖ Skip the question"]
   classDef red fill:#ffd7d5,stroke:#b42318,color:#111111
   class FIX,WEIGH red
   classDef open fill:#fff1c2,stroke:#a15c00,color:#111111
-  class TEST,ASK,ASK_AVI,ACCEPT open
+  class TEST,ASK open
   classDef green fill:#d3f5dc,stroke:#1b6e3c,color:#111111
   class DONE green
   classDef skip fill:#eeeeee,stroke:#777777,color:#111111
   class SKIP skip
+  classDef start fill:#e3efff,stroke:#1f4e8c,color:#111111
+  class start start
 ```
 
-| What can go wrong | What the tree does |
-|---|---|
-| We say yes, but it's wrong | A yes that we are not sure of is never green |
-| We say no, but it's wrong | A no that we are not sure of never fails a case |
-| There is no data | 🔬 get it |
-| There is data, but its meaning is unclear | 💬 ask the person who knows |
+Nobody types in whether to test or to ask. It follows from two questions:
+
+- **Do we know how the code behaves today?** That is a question about code, so it can be tested: one branch against another, or this library against the original.
+- **Is the wanted behavior clearly defined?** That is a question about the product. A final decision or a written rule defines it (`wanted` in `axes.json`). If there is none, only a person can answer. A decision "for now" does not count.
+
+So a case fails only if we know what the code does, and it is defined that it should do something else.
