@@ -20,14 +20,6 @@
    "confidence": 4,
    "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
   },
-  "job": {
-   "a": [
-    "📚"
-   ],
-   "why": "The app has no part in it",
-   "confidence": 3,
-   "doubt": "It is an opinion about how the work is divided"
-  },
   "when": {
    "a": [
     "➖"
@@ -45,7 +37,7 @@
    "a": [
     "🤐"
    ],
-   "why": "No requirement says what happens to a typed filter. rp-05 requirement 1 asks for a test of coming back to a dashboard, without saying what must be there. container-statechart.md has a comment in an example, \"re-initialize params\". For reports, his code and the original use that same step, and there it keeps the typed value",
+   "why": "No requirement says what happens to a typed filter. rp-05 requirement 1 asks for a test of coming back to a dashboard, without saying what must be there. container-statechart.md has a comment in an example, \"re-initialize params\". For reports, his code and the original use that same step, and there it keeps the typed value. The help text of ro/controls in the original RAD says it for reports: with :retain?, the value on the screen goes before the default",
    "confidence": 4,
    "doubt": "The example in container-statechart.md, taken by itself, points to the default"
   },
@@ -95,6 +87,32 @@
    "why": "No option for it",
    "confidence": 4,
    "doubt": "From reading the code"
+  },
+  "concern": {
+   "a": [
+    "📊"
+   ],
+   "why": "A step for coming back to a dashboard exists only here. The original has none, it starts the dashboard anew",
+   "parts": {
+    "🧩": "Which filters the dashboard has, and their defaults",
+    "📐": "How a dashboard fills in its filters when it starts",
+    "📊": "What happens when the user comes back to a dashboard"
+   },
+   "evidence": [
+    {
+     "in": "📊",
+     "file": "src/main/com/fulcrologic/rad/statechart/container.cljc",
+     "text": "(defn resume-children-expr"
+    },
+    {
+     "in": "📐",
+     "file": "com/fulcrologic/rad/container.cljc",
+     "text": "resume",
+     "absent": true
+    }
+   ],
+   "confidence": 4,
+   "doubt": "The layers share the work, so this is the one where the rule is written, not the only one involved"
   }
  }
 }

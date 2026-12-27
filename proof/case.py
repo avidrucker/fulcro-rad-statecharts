@@ -4,7 +4,7 @@
 Each answer has a confidence from 1 to 5. `tree.py` turns answer and confidence into the next step.
 An axis without `green` in axes.json only describes the case, and is not scored.
 Exit code: 0 clear, 1 fail, 2 the sheet itself is wrong, 3 needs a human, 4 stop: it is not clear what is being asked."""
-import json, os, sys
+import json, os, re, sys, zipfile
 from pathlib import Path
 import facts, facts_reports, tree
 here = Path(__file__).resolve().parent; CONFIG = json.loads((here / 'axes.json').read_text()); SKIP = {'➖': 'does not apply', '🚧': "applies, can't be checked yet"}
@@ -13,6 +13,27 @@ def is_clear(case, limits=CONFIG['thresholds']):
     """Is it clear what is being asked? If not, nothing else on the sheet matters yet."""
     p = case.get('axes', {}).get('problem', {})
     return p.get('a') == ['🎯'] and p.get('confidence', 0) >= limits['sure_strict'] and all(case.get('problem', {}).get(k, '').strip() for k in ('steps', 'happens', 'expected'))
+
+def in_layer(layer, file):
+    """The text of a file in one of the libraries: this repo, or the exact version that deps.edn names, from ~/.m2."""
+    where = CONFIG['layers'][layer].get('files')
+    if where == 'repo': return (here.parent / file).read_text()
+    version = re.search(re.escape(where) + r'\s+\{:mvn/version "([^"]+)"', (here.parent / 'deps.edn').read_text()).group(1); name = where.split('/')[1]
+    with zipfile.ZipFile(Path.home() / '.m2/repository' / where.replace('.', '/') / version / f'{name}-{version}.jar') as z: return z.read(file).decode()
+
+def check_concern(g):
+    """What is wrong with the evidence for "Whose concern is it?"."""
+    layer, bad = g['a'][0], []
+    if layer in SKIP: return bad
+    parts, proof = g.get('parts', {}), g.get('evidence', [])
+    if not {'🧩', layer} <= {k for k, v in parts.items() if v.strip()}: bad.append('needs to say what the app decides, and what the chosen layer decides')
+    if set(parts) - set(CONFIG['layers']): bad.append('names a layer that does not exist')
+    if layer != '🧩' and not any(e['in'] == layer and not e.get('absent') for e in proof): bad.append('has no evidence from the chosen layer')
+    for e in proof:
+        try: found = e['text'] in in_layer(e['in'], e['file'])
+        except (OSError, KeyError): bad.append(f"has evidence in a file that can't be read: {e['file']}"); continue
+        if found == bool(e.get('absent')): bad.append(f"says that \"{e['text']}\" is {'not ' if e.get('absent') else ''}in {e['file']}, and that is wrong")
+    return bad
 
 def questions(x, g, strict, limits=CONFIG['thresholds']):
     """The answers to the questions of the decision tree, for one item. Nobody types them: they follow from the axis,
@@ -38,6 +59,7 @@ def check(case, computed, config=CONFIG):
         names = {**x['a'], **SKIP}
         if len(g['a']) != 1 or g['a'][0] not in names: err(f"has an unknown answer: {g['a']}"); continue
         if not g.get('why', '').strip(): err('has no reason')
+        if x['id'] == 'concern': [err(b) for b in check_concern(g)]
         n = g.get('confidence')
         if g['a'][0] in SKIP: n = g['confidence'] = 0
         elif type(n) is not int or not 1 <= n <= 5: err(f'needs a confidence from 1 to 5, not {n}'); continue
@@ -94,6 +116,11 @@ def main(path):
     for w in why: print(f'- {w}')
     print('\n**Next steps, most important first:**\n'); [print(f'{i}. {t}') for i, t in enumerate(next_steps(rows, c['bad']), 1)]
     print(f"\n**Question:** {case['question']}\n\n- **The user does:** {p['steps']}\n- **What happens:** {p['happens']}\n- **What was expected:** {p['expected']}\n")
+    g = case['axes'].get('concern', {}); layers = CONFIG['layers']
+    if g.get('parts'):
+        print('**Who decides what**\n\n| | Layer | Decides here | Where to look | Whom to ask |\n|---|---|---|---|---|')
+        for k, v in layers.items(): print(f"| {'👉 ' if k in g['a'] else ''}{k} | {v['name']} | {g['parts'].get(k, 'nothing in this case')} | {v['look']} | {v['ask']} |")
+        print()
     L = {'green': '🟢', 'red': '🔴', 'open': '🟡', 'skip': '➖', 'info': ''}
     print('| | | Axis | Answer | Confidence | Why | Next step | Avi |\n|---|---|---|---|---|---|---|---|')
     for r in rows: print(f"| {L[r['light']]} | {'' if r['light'] == 'info' else '❗' if r['strict'] else '💡'} | {r['q']} | {r['a']} | {str(r['sure']) + '/5' if r['sure'] else ''} | {r['why']}{'. **Doubt:** ' + r['doubt'] if r['doubt'] else ''} | {tree.STEPS[r['step']][0] if r['step'] else ''} | {r['note']} |")

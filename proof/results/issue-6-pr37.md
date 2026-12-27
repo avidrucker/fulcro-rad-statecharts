@@ -1,21 +1,30 @@
 # Issue 6, with PR 37
 
-## 🟡 NEEDS A HUMAN: 62% green
+## 🟡 NEEDS A HUMAN: 75% green
 
-5 green, 0 red, 3 open.
+6 green, 0 red, 2 open.
 
 
 **Next steps, most important first:**
 
-1. ❗ **When something on the screen is not stored, does the form say so?** Now: ❌ no, nothing says so. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi, or Tony. So far: Avi, for now: the form may not say "no unsaved changes" when something is not stored.
-2. 💡 **Is it the library's job?** Now: 📚 library. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
-3. 💡 **What settles it?** Now: 🧠 it makes the most sense, with the reason written down. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
+1. ❗ **When something on the screen is not stored, does the form say so?** Now: ❌ no, nothing says so. 💬 Ask a person what the code should do. Build nothing yet. Whom: Tony, with issue 25. So far: Avi, for now: the form may not say "no unsaved changes" when something is not stored. Open question: issue 25.
+2. 💡 **What settles it?** Now: 🧠 it makes the most sense, with the reason written down. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
 
 **Question:** May the form say "no unsaved changes" while the screen shows something that is not stored?
 
 - **The user does:** The user changes a customer and clicks Save. After the save, the app's own code changes a field: it tidies the name, or it empties the password box.
 - **What happens:** With Tony's code today: the form says "unsaved changes" right after the save, also for the emptied password box. With PR 37: the form says "no unsaved changes", also for the tidied name, which was never stored.
 - **What was expected:** A tidied name that is not stored counts as unsaved. An emptied password box does not, if the app says that it is no change.
+
+**Who decides what**
+
+| | Layer | Decides here | Where to look | Whom to ask |
+|---|---|---|---|---|
+| 🧩 | the app | What its own code changes after a save, and which value it wants to keep | The app's own requirements | whoever owns the product |
+| 📊 | this library, fulcro-rad-statecharts | Doing the same steps with a statechart | docs/ai/specs/ and the CLAUDE.md files on rad-parity | Tony |
+| 👉 📐 | Fulcro RAD, the original | The steps after a save, and when the form counts as saved | The help texts in its *_options.cljc files, its code, and its Developers Guide | Tony |
+| ⚛️ | Fulcro | What "unsaved" means: a field differs from the copy that was marked as saved | The help texts in its code, and the Fulcro book | Tony |
+| ⚙️ | the statecharts library | nothing in this case | Its guide, and the SCXML standard that it follows | Tony |
 
 | | | Axis | Answer | Confidence | Why | Next step | Avi |
 |---|---|---|---|---|---|---|---|
@@ -25,7 +34,7 @@
 | 🟢 | 💡 | Is there a concrete solution? | 🔧 built and tested | 5/5 | PR 37 | ✅ Nothing to do |  |
 | 🟢 | ❗ | Does it follow the spec? | 📜 yes | 4/5 | Requirement 2: keep how the old form tracks unsaved changes. PR 37 gives the same results as the old form. **Doubt:** The rule says all existing form behaviors, and names dirty tracking, but not this very case. His later review (review-forms.md) calls the saved event "Works except URL", and does not mention the other order | ✅ Nothing to do |  |
 | 🟢 | 💡 | Does the original RAD do the same? | 🟰 yes | 5/5 | Same results as fulcro-rad 1.6.24 on the real server (issue 6) | ✅ Nothing to do |  |
-| 🟡 | 💡 | Is it the library's job? | 📚 library | 3/5 | The library decides what "unsaved" means. Which value to keep is the app's choice. **Doubt:** It is an opinion about how the work is divided | 💬 Ask a person what the code should do. Build nothing yet | ⏳ Avi has not decided |
+| 🟢 | 💡 | Whose concern is it: where is it defined what should happen? | 📐 Fulcro RAD, the original | 4/5 | The original RAD defines the steps after a save. This library has to do the same. **Doubt:** The layers share the work, so this is the one where the rule is written, not the only one involved | ✅ Nothing to do |  |
 | 🟡 | 💡 | What settles it? | 🧠 it makes the most sense, with the reason written down | 3/5 | "No unsaved changes" tells the user that what they see is stored. **Doubt:** The argument sounds right, but Avi is not sure | 💬 Ask a person what the code should do. Build nothing yet | 📌 Avi: for now |
 |  |  | Can the library do it today? | 💪 yes | 5/5 | The app can call Fulcro's own fs/entity->pristine* in its trigger to say that a change is no change |  |  |
 |  |  | Where does it matter? | 🖥️ front end | 4/5 | The word "unsaved" exists only in the browser. **Doubt:** Only the form was looked at, not every place in the library that uses the word |  |  |

@@ -20,14 +20,6 @@
    "confidence": 4,
    "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
   },
-  "job": {
-   "a": [
-    "📚"
-   ],
-   "why": "The app has no part in it",
-   "confidence": 3,
-   "doubt": "It is an opinion about how the work is divided"
-  },
   "when": {
    "a": [
     "➖"
@@ -97,6 +89,31 @@
    ],
    "why": "ro/load-cache-expired?",
    "confidence": 5
+  },
+  "concern": {
+   "a": [
+    "📐"
+   ],
+   "why": "The option and its help text belong to the original RAD. This library reads the same option",
+   "parts": {
+    "🧩": "Whether its rows are still good: it answers true, false or nil",
+    "📐": "What the three answers mean",
+    "📊": "Asking the app, and acting on the answer"
+   },
+   "evidence": [
+    {
+     "in": "📐",
+     "file": "com/fulcrologic/rad/report_options.cljc",
+     "text": "(NO NIL PUNNING!)"
+    },
+    {
+     "in": "📊",
+     "file": "src/main/com/fulcrologic/rad/statechart/report.cljc",
+     "text": "(if (boolean user-expired?)"
+    }
+   ],
+   "confidence": 4,
+   "doubt": "The layers share the work, so this is the one where the rule is written, not the only one involved"
   }
  },
  "not_about": {

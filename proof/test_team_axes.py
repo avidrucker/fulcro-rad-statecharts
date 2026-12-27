@@ -39,11 +39,23 @@ class Sheet(unittest.TestCase):
         e = c.check(k, c.facts_of(k))[1]; self.assertEqual(1, len(e), e); self.assertIn('is left out, but', e[0])
         k = json.loads((c.here / 'cases/issue-5-pr36.json').read_text()); k['not_about'] = {'filter': ' '}; self.assertIn('without a reason', c.check(k, c.facts_of(k))[1][0])
     def test_spoiled_sheets_are_rejected(self):
-        for text, ch in {'is not answered': lambda k: k['axes'].pop('job'), 'unknown answer': lambda k: k['axes']['job'].update(a=['🐙']), 'has no reason': lambda k: k['axes']['job'].update(a=['➖'], why=' '),
+        for text, ch in {'is not answered': lambda k: k['axes'].pop('settles'), 'unknown answer': lambda k: k['axes']['settles'].update(a=['🐙']), 'has no reason': lambda k: k['axes']['settles'].update(a=['➖'], why=' '),
                          'not in the spec': lambda k: k['axes']['spec']['quote'].update(text='nonsense'), 'is missing': lambda k: k['problem'].update(expected=''), 'not an axis': lambda k: k['axes'].update(colour={}),
                          'must not be typed': lambda k: k['axes'].update(agree={'a': ['✅'], 'why': 'trust me'}), 'being strict': lambda k: k.update(strict={'agree': {'strict': False}})}.items():
             with self.subTest(text): e = errors(ch); self.assertEqual(1, len(e), e); self.assertIn(text, e[0])
     def test_a_quote_is_needed(self): self.assertEqual(1, len(errors(lambda k: k['axes']['spec'].pop('quote'))))
+    def test_concern_needs_true_evidence(self):
+        g = lambda k: k['axes']['concern']
+        for text, ch in {'needs to say what the app decides': lambda k: g(k)['parts'].pop('🧩'), 'and what the chosen layer': lambda k: g(k)['parts'].update({'📐': ' '}), 'a layer that does not exist': lambda k: g(k)['parts'].update({'🐙': 'x'}),
+                         'no evidence from the chosen layer': lambda k: g(k)['evidence'].pop(0), "is in com/fulcrologic/rad/form.cljc, and that is wrong": lambda k: g(k)['evidence'][0].update(text='no such code'),
+                         'is not in com/fulcrologic/rad/form.cljc': lambda k: g(k)['evidence'].append({'in': '📐', 'file': 'com/fulcrologic/rad/form.cljc', 'text': 'defstatemachine', 'absent': True}), "can't be read": lambda k: g(k)['evidence'].append({'in': '⚙️', 'file': 'nope.cljc', 'text': 'x'})}.items():
+            with self.subTest(text): e = errors(ch); self.assertEqual(1, len(e), e); self.assertIn(text, e[0])
+    def test_the_concern_of_another_library_is_not_fixed_here(self):
+        x = next(x for x in c.CONFIG['axes'] if x['id'] == 'concern')
+        self.assertEqual(['DONE', 'DONE', 'WEIGH', 'WEIGH', 'WEIGH'], [t.walk(c.questions(x, {'a': [a], 'confidence': 5}, False))[0] for a in ('📊', '📐', '🧩', '⚛️', '⚙️')])
+    def test_every_layer_can_be_answered_and_says_where_to_look(self):
+        x = next(x for x in c.CONFIG['axes'] if x['id'] == 'concern'); self.assertEqual(set(c.CONFIG['layers']), set(x['a']), set(x['green']) | set(x['red']))
+        for l in c.CONFIG['layers'].values(): self.assertTrue(l['look'] and l['ask'])
     def test_confidence_must_be_1_to_5(self):
         for n in (0, 6, None, '5', 4.5, True):
             with self.subTest(n): self.assertEqual(1, len(errors(lambda k: k['axes']['solution'].update(confidence=n))))

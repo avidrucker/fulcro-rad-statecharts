@@ -16,15 +16,6 @@
    "confidence": 4,
    "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
   },
-  "job": {
-   "a": [
-    "📚"
-   ],
-   "why": "The library decides what \"unsaved\" means. Which value to keep is the app's choice",
-   "avi": null,
-   "confidence": 3,
-   "doubt": "It is an opinion about how the work is divided"
-  },
   "settles": {
    "a": [
     "🧠"
@@ -100,6 +91,37 @@
    ],
    "why": "Same results as fulcro-rad 1.6.24 on the real server (issue 6)",
    "confidence": 5
+  },
+  "concern": {
+   "a": [
+    "📐"
+   ],
+   "why": "The original RAD defines the steps after a save. This library has to do the same",
+   "parts": {
+    "🧩": "What its own code changes after a save, and which value it wants to keep",
+    "📐": "The steps after a save, and when the form counts as saved",
+    "📊": "Doing the same steps with a statechart",
+    "⚛️": "What \"unsaved\" means: a field differs from the copy that was marked as saved"
+   },
+   "evidence": [
+    {
+     "in": "📐",
+     "file": "com/fulcrologic/rad/form.cljc",
+     "text": "(uism/apply-action fs/entity->pristine* form-ident)"
+    },
+    {
+     "in": "📊",
+     "file": "src/main/com/fulcrologic/rad/statechart/form.cljc",
+     "text": "(defn on-saved-expr"
+    },
+    {
+     "in": "⚛️",
+     "file": "com/fulcrologic/fulcro/algorithms/form_state.cljc",
+     "text": "entity->pristine*"
+    }
+   ],
+   "confidence": 4,
+   "doubt": "The layers share the work, so this is the one where the rule is written, not the only one involved"
   }
  }
 }

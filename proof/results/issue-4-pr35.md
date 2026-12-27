@@ -1,23 +1,31 @@
 # Issue 4, with PR 35
 
-## 🟡 NEEDS A HUMAN: 29% green
+## 🟡 NEEDS A HUMAN: 57% green
 
-2 green, 1 red, 4 open.
+4 green, 1 red, 2 open.
 
 
 **Next steps, most important first:**
 
-1. ❗ **After coming back, do the rows fit the filter and the page on the screen?** Now: ✅ yes. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi, or Tony. So far: Nobody wrote this down for coming back to a report.
+1. ❗ **After coming back, do the rows fit the filter and the page on the screen?** Now: ✅ yes. 💬 Ask a person what the code should do. Build nothing yet. Whom: Tony, with issue 23. So far: Open question: issue 23 ("should page 2 show rows of an earlier filter?"). Avi: this is a product question.
 2. ❗ **Does it follow the spec?** Now: 🤐 the spec says nothing. 💬 Ask a person what the code should do. Build nothing yet. Whom: Tony. So far: Tony's spec.
-3. 💡 **Is it the library's job?** Now: 📚 library. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
-4. 💡 **What settles it?** Now: 🧠 it makes the most sense, with the reason written down. 💬 Ask a person what the code should do. Build nothing yet. Whom: Avi. So far: Avi decides.
-5. 💡 **Does the original RAD do the same?** Now: 🔀 no, something else. ⚖️ Fix it, or accept it and write down why. Wanted: Tony's goal for this version.
+3. 💡 **Does the original RAD do the same?** Now: 🔀 no, something else. ⚖️ Fix it, or accept it and write down why. Wanted: Tony's goal for this version.
 
 **Question:** When the user comes back to a report with pages, may a page show rows from the visit before?
 
 - **The user does:** A report shows 2 tickets on a page. The user opens it through a link to the open tickets, looks at page 2, leaves, comes back through a link to the paid tickets, and goes to page 2. Or: comes back to the open tickets after somebody added one.
 - **What happens:** With Tony's code today: page 2 shows open tickets under the filter "paid". Or: page 2 shows the rows from before, so one ticket is on no page.
 - **What was expected:** Every page shows the tickets that fit the filter, as they are in the database now.
+
+**Who decides what**
+
+| | Layer | Decides here | Where to look | Whom to ask |
+|---|---|---|---|---|
+| 🧩 | the app | What "paid" means, and which rows its server returns for it | The app's own requirements | whoever owns the product |
+| 📊 | this library, fulcro-rad-statecharts | Doing the same with a statechart | docs/ai/specs/ and the CLAUDE.md files on rad-parity | Tony |
+| 👉 📐 | Fulcro RAD, the original | How long loaded pages are kept, and when they are emptied | The help texts in its *_options.cljc files, its code, and its Developers Guide | Tony |
+| ⚛️ | Fulcro | nothing in this case | The help texts in its code, and the Fulcro book | Tony |
+| ⚙️ | the statecharts library | nothing in this case | Its guide, and the SCXML standard that it follows | Tony |
 
 | | | Axis | Answer | Confidence | Why | Next step | Avi |
 |---|---|---|---|---|---|---|---|
@@ -28,8 +36,8 @@
 | 🟢 | 💡 | Is there a concrete solution? | 🔧 built and tested | 5/5 | PR 35 | ✅ Nothing to do |  |
 | 🟡 | ❗ | Does it follow the spec? | 🤐 the spec says nothing | 4/5 | rp-04 requirement 6 empties the pages for Run, with a test that a stale page isn't shown. Coming back is not mentioned there. His review of reports (review-reports.md) lists coming back as "parity", so as nothing to repair. **Doubt:** A review is not a requirement, but it shows that he saw this step and reported no problem | 💬 Ask a person what the code should do. Build nothing yet |  |
 | 🔴 | 💡 | Does the original RAD do the same? | 🔀 no, something else | 4/5 | The original doesn't empty the pages when the user comes back. **Doubt:** Read in the code of fulcro-rad 1.6.24, not run | ⚖️ Fix it, or accept it and write down why |  |
-| 🟡 | 💡 | Is it the library's job? | 📚 library | 3/5 | The app has no part in it. **Doubt:** It is an opinion about how the work is divided | 💬 Ask a person what the code should do. Build nothing yet | ⏳ Avi has not decided |
-| 🟡 | 💡 | What settles it? | 🧠 it makes the most sense, with the reason written down | 3/5 | Rows under the filter "paid" that are not paid can't be right. **Doubt:** Avi has not looked at this case yet | 💬 Ask a person what the code should do. Build nothing yet | ⏳ Avi has not decided |
+| 🟢 | 💡 | Whose concern is it: where is it defined what should happen? | 📐 Fulcro RAD, the original | 4/5 | The original RAD defines that pages are kept, and when they are emptied. **Doubt:** The layers share the work, so this is the one where the rule is written, not the only one involved | ✅ Nothing to do |  |
+| 🟢 | 💡 | What settles it? | 🧑‍💼 whoever owns the product | 5/5 | Avi, Dec 27: this is a product question, and we ask it | ✅ Nothing to do | 👍 Avi agrees |
 |  |  | Can the library do it today? | 💪 yes | 4/5 | The app can send :event/filter, which empties the pages. **Doubt:** Seen in PR 35's own control test, not in these stories |  |  |
 |  |  | Where does it matter? | 🖥️ front end | 5/5 | The pages are kept in the browser |  |  |
 |  |  | Who chooses the behavior? | 🏛️ fixed by the library | 4/5 | No option for it. **Doubt:** From reading the code |  |  |

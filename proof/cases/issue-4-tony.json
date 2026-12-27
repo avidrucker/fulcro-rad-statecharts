@@ -21,14 +21,6 @@
    "confidence": 4,
    "doubt": "Claude wrote what was expected. Nobody else has confirmed it"
   },
-  "job": {
-   "a": [
-    "📚"
-   ],
-   "why": "The app has no part in it",
-   "confidence": 3,
-   "doubt": "It is an opinion about how the work is divided"
-  },
   "when": {
    "a": [
     "➖"
@@ -82,11 +74,13 @@
   },
   "settles": {
    "a": [
-    "🧠"
+    "🧑‍💼"
    ],
-   "why": "Rows under the filter \"paid\" that are not paid can't be right",
-   "confidence": 3,
-   "doubt": "Avi has not looked at this case yet"
+   "why": "Avi, Dec 27: this is a product question, and we ask it",
+   "confidence": 5,
+   "avi": [
+    "🧑‍💼"
+   ]
   },
   "who": {
    "a": [
@@ -95,6 +89,31 @@
    "why": "No option for it",
    "confidence": 4,
    "doubt": "From reading the code"
+  },
+  "concern": {
+   "a": [
+    "📐"
+   ],
+   "why": "The original RAD defines that pages are kept, and when they are emptied",
+   "parts": {
+    "🧩": "What \"paid\" means, and which rows its server returns for it",
+    "📐": "How long loaded pages are kept, and when they are emptied",
+    "📊": "Doing the same with a statechart"
+   },
+   "evidence": [
+    {
+     "in": "📐",
+     "file": "com/fulcrologic/rad/state_machines/server_paginated_report.cljc",
+     "text": "(defn handle-resume-report"
+    },
+    {
+     "in": "📊",
+     "file": "src/main/com/fulcrologic/rad/statechart/server_paginated_report.cljc",
+     "text": "(defn resume-server-paginated-expr"
+    }
+   ],
+   "confidence": 4,
+   "doubt": "The layers share the work, so this is the one where the rule is written, not the only one involved"
   }
  },
  "not_about": {

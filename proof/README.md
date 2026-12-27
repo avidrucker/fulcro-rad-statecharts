@@ -28,6 +28,20 @@ Tools that handle every bug and missing feature the same way. Not part of the li
 
 `test_team_axes.py` and `test_reports.py` test the scripts.
 
+## Whose concern is it?
+
+Each case names the layer where it is defined what should happen, and what each layer decides. That tells where to look for the reference.
+
+| | Layer | Where to look | Whom to ask |
+|---|---|---|---|
+| 🧩 | the app | The app's own requirements | whoever owns the product |
+| 📊 | this library, fulcro-rad-statecharts | docs/ai/specs/ and the CLAUDE.md files on rad-parity | Tony |
+| 📐 | Fulcro RAD, the original | The help texts in its *_options.cljc files, its code, and its Developers Guide | Tony |
+| ⚛️ | Fulcro | The help texts in its code, and the Fulcro book | Tony |
+| ⚙️ | the statecharts library | Its guide, and the SCXML standard that it follows | Tony |
+
+The evidence is checked: the quoted code or help text must be in that library, in the version that `deps.edn` names. If the concern belongs to the app, Fulcro or the statecharts library, a change in this library is the wrong place.
+
 ## The decision tree: what to do next
 
 It runs for each question on the sheet of a case. `tree.py` holds it, and the scripts and this drawing both come from there.
