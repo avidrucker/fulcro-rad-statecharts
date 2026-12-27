@@ -1,0 +1,25 @@
+# Concerns
+
+Things that look wrong, but that Tony's specs don't settle. A concern is not a confirmed bug.
+
+Agreement between the original RAD and the statecharts library is evidence. It is not confirmation.
+
+## C-1: Two different records can share a session
+
+- **Logged:** 2026-12-26, seen on `rad-parity` 9ec570f
+- **What happens:** forms on ids that differ only in punctuation, such as "1-23" and "12-3", share a session if the app starts them with `start-form!`. Undo or Save on one acts on the other.
+- **Tony's spec:** points both ways ("collision-free" and "lossy")
+- **His other libraries:** both keep sessions apart
+- **Research:** issue 27 ("Research: should two different records ever share a session?")
+- **Question for Tony, with picture and tests:** issue 18
+- **Status:** open
+
+## C-2: A form has unsaved changes right after a save
+
+- **Logged:** 2026-12-26, seen on `rad-parity` 9ec570f
+- **What happens:** if a form's `:saved` trigger changes a field, the form is dirty right after a successful save.
+- **Tony's spec:** only describes the order in the old code
+- **His other libraries:** in both, the form is clean
+- **Research:** issue 28 ("Research: should a form be clean after a save if its :saved trigger changed a field?")
+- **Question for Tony, with picture and tests:** issue 25
+- **Status:** open
