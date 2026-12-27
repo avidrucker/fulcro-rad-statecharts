@@ -61,6 +61,8 @@ This file records facts. It has no rules. "Why" is Claude's reading of the cause
 - **True:** Tony has not confirmed any of it. "Clean" has two meanings here: "the save is done", and "the server has these values". They give opposite answers when the app changes a field after the save.
 - **Why:** PR 37 was built before we asked what "clean" should mean. Each round of research read only a part of the specs, and its result was stated too firmly.
 
+- **Later (Dec 27, issue 35):** Tony's `form-statechart.md` does give the order. Its table of the old form says for "saved": call the `:saved` trigger, run `on-saved`, mark the form pristine. Requirement 2 asks to preserve the old form's behaviors. PR 37 has that order for the trigger and the marking. We had read this spec twice and missed the table.
+
 ### W-8: "bug"
 
 - **We said:** issues 2, 4 and 5 have the label "bug".
@@ -99,6 +101,6 @@ This file records facts. It has no rules. "Why" is Claude's reading of the cause
 | PR 34, address form | yes | yes | no answer yet |
 | PR 35, page 2 | yes | no: silent | no answer yet |
 | PR 36, dashboard filter | yes | no: silent | no answer yet |
-| PR 37, clean after a save | yes | not by name, see W-7 | no answer yet |
+| PR 37, clean after a save | yes | yes, by requirement 2 and the table of the old form, see W-7 | no answer yet |
 | Issue 12, trial fix | yes, on dashboards | a new link: yes. The old value: not by name | not asked yet |
 | Issue 10, test fix | yes | not needed, only tests change | not sent yet |
