@@ -23,3 +23,12 @@ Agreement between the original RAD and the statecharts library is evidence. It i
 - **Research:** issue 28 ("Research: should a form be clean after a save if its :saved trigger changed a field?")
 - **Question for Tony, with picture and tests:** issue 25
 - **Status:** open
+
+## C-3: A statechart event can stay unprocessed until another one is sent
+
+- **Logged:** 2026-12-26, in statecharts 1.4.0-RC19 (Tony's statecharts repo, not this one)
+- **What happens:** with `:event-loop? :immediate`, an event sent just as another thread finishes its own events is queued, and nothing processes it.
+- **Who it affects:** JVM tests with several threads. Not browsers.
+- **Tony's docs:** not checked yet
+- **Research, with a test that forces it:** issue 31 ("Research: a statechart event can stay unprocessed until another one is sent")
+- **Status:** open
