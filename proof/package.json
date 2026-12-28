@@ -1,1 +1,8 @@
-{ "name": "demo-e2e", "private": true, "scripts": { "test": "playwright test" }, "devDependencies": { "@playwright/test": "1.56.1" } }
+{
+  "name": "demo-e2e",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "devEngines": { "packageManager": { "name": "pnpm", "version": "11.21.0" } },
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.56.1" }
+}
